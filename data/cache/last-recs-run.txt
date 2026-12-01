@@ -1,3 +1,3 @@
-finished 2026-11-30 16:06 UTC
-manga pages 221 | manga fetched 11042 | anime pages 246 | anime fetched 12042
-anime cached 12079 | manga cached 11109
+finished 2026-12-01 23:12 UTC
+manga pages 221 | manga fetched 11041 | anime pages 246 | anime fetched 12042
+anime cached 12080 | manga cached 11112

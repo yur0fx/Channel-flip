@@ -1,2 +1,2 @@
-finished 2026-12-12 19:54 UTC
-catalog 11897 titles (10043 in the popular core), 5497 fetched this run, 110 pages ok, 0 pages failed
+finished 2026-12-13 19:19 UTC
+catalog 11917 titles (10043 in the popular core), 5497 fetched this run, 110 pages ok, 0 pages failed

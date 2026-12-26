@@ -34,7 +34,23 @@ def votes_to_score(v):  # 1 vote -> 60, 10 -> 74, 100 -> 92: always above simila
     return int(min(99, 55 + 8 * math.log(1 + v)))
 
 
-def merge(kind, content, titles, starter=None):
+def fill_new(rows, content):
+    """Similarity picks for anime added after the original picks were made: closest genres and studio."""
+    from sklearn.feature_extraction.text import TfidfVectorizer
+    import numpy as np
+    doc = lambda r: " ".join([f"g{g}" for g in r[7]] * 2 + [f"s{s}" for s in r[16]])
+    todo = [r for r in rows if str(r[0]) not in content and len(r[7]) >= 2]
+    cand = [r for r in rows if r[8] and r[5] >= 700 and r[10] >= 20000]
+    if not todo:
+        return
+    tv = TfidfVectorizer(token_pattern=r"\S+").fit([doc(r) for r in rows])
+    q = np.array([0.8 + 0.2 * min(1, (r[5] - 700) / 200) for r in cand])
+    sims = (tv.transform([doc(r) for r in todo]) @ tv.transform([doc(r) for r in cand]).T).toarray() * q
+    for r, row in zip(todo, sims):
+        content[str(r[0])] = [[cand[j][0], int(row[j] * 54)] for j in np.argsort(-row)[:20] if row[j] > 0.25]
+
+
+def merge(kind, content, titles, starter=None, genres=None):
     try:
         with gzip.open(f"{d}/cache/anilist-recs.json.gz", "rt", encoding="utf-8") as f:
             human = {int(k): v for k, v in (json.load(f).get(kind) or {}).items()}
@@ -63,6 +79,8 @@ def merge(kind, content, titles, starter=None):
         n_h += bool(picks)
         for rid, s in content.get(str(sid), []):
             if len(picks) == N: break
+            if genres and not (genres.get(sid, set()) & genres.get(rid, set())):
+                continue  # nothing in common by genre: a coincidence of minor tags
             add(rid, min(s, 54))
         if picks:
             out[sid] = picks
@@ -73,7 +91,8 @@ def merge(kind, content, titles, starter=None):
 anime = json.load(open(f"{d}/catalog.json"))["a"]
 a_titles = {r[0]: [r[1], r[13] if len(r) > 13 else ""] for r in anime}
 a_content = json.load(open(f"{d}/cache/anime-recs-content.json"))
-json.dump(merge("anime", a_content, a_titles, {r[0]: bool(r[8]) for r in anime}), open(f"{d}/recs.json", "w"), separators=(",", ":"))
+fill_new(anime, a_content)
+json.dump(merge("anime", a_content, a_titles, {r[0]: bool(r[8]) for r in anime}, {r[0]: set(r[7]) for r in anime}), open(f"{d}/recs.json", "w"), separators=(",", ":"))
 
 manga = json.load(open(f"{d}/manga.json"))["a"]
 m_titles = {r[0]: [r[1], r[11]] for r in manga}

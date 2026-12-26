@@ -5,7 +5,8 @@ Usage: python tools/fetch_recs_anilist.py CACHE.json.gz [--anime N] [--manga N] 
        [--summary FILE] [--delay SECONDS]
 
 The cache maps "anime"/"manga" -> {site id: [[site id, votes], ...]}, best-voted first. Site ids are MyAnimeList
-ids, or -AniList id for manga that aren't on MyAnimeList (the anime site only uses MAL ids). Titles fetched this
+ids, or -AniList id for manga that aren't on MyAnimeList (the anime site only uses MAL ids). "anime_tags" maps
+MAL ids to AniList's community-rated tags. Titles fetched this
 run replace their old entries; titles not reached keep last run's, so a slow day never loses data.
 """
 import gzip, json, sys, time, urllib.error, urllib.request
@@ -15,7 +16,7 @@ QUERY = """query ($page: Int, $type: MediaType, $per: Int, $recs: IntBELOW_VAR) 
   Page(page: $page, perPage: $per) {
     pageInfo { hasNextPage }
     media(type: $type, sort: POPULARITY_DESC, isAdult: falseBELOW_ARG) {
-      id idMal popularity
+      id idMal popularityTAGS
       recommendations(perPage: $recs, sort: RATING_DESC) {
         nodes { rating mediaRecommendation { id idMal isAdult } }
       }
@@ -23,10 +24,13 @@ QUERY = """query ($page: Int, $type: MediaType, $per: Int, $recs: IntBELOW_VAR) 
   }
 }"""
 ERRORS, STATS = [], {}
+ANIME_TAGS = {}  # MAL id -> names of tags rated 60%+ that aren't spoilers
 
 
 def post(variables, below, tries=6):
-    q = QUERY.replace("BELOW_VAR", ", $below: Int" if below is not None else "").replace(
+    # anime also bring their community-rated tags, which update_anime.py turns into themes
+    tags = " genres tags { name rank isMediaSpoiler isAdult }" if variables.get("type") == "ANIME" else ""
+    q = QUERY.replace("TAGS", tags).replace("BELOW_VAR", ", $below: Int" if below is not None else "").replace(
         "BELOW_ARG", ", popularity_lesser: $below" if below is not None else "")
     v = dict(variables)
     if below is not None:
@@ -95,6 +99,9 @@ def fetch(kind, target, deadline, delay):
                     if rid is not None and rid != sid and (n.get("rating") or 0) > 0 and rid not in [x[0] for x in lst]:
                         lst.append([rid, n["rating"]])
                 out[sid] = lst; got += 1
+                if kind == "anime":
+                    ANIME_TAGS[sid] = [g for g in m.get("genres") or [] if g == "Slice of Life"] + [t["name"] for t in m.get("tags") or [] if (t.get("rank") or 0) >= 60
+                                       and not t.get("isMediaSpoiler") and not t.get("isAdult")]
             if page % 25 == 0:
                 print(f"{kind}: {len(out)} titles", flush=True)
             if not (p.get("pageInfo") or {}).get("hasNextPage") or not p.get("media"):
@@ -126,6 +133,8 @@ def main():
         cache[kind] = old
         STATS[kind + " fetched"] = len(got)
         print(f"{kind}: fetched {len(got)}, cache {len(old)}", flush=True)
+    cache["anime_tags"] = {**{int(k): v for k, v in (cache.get("anime_tags") or {}).items()}, **ANIME_TAGS}
+    STATS["anime with tags"] = len(cache["anime_tags"])
     with gzip.open(path, "wt", encoding="utf-8") as f:
         json.dump(cache, f, separators=(",", ":"))
     s = arg("--summary", None)

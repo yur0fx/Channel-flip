@@ -10,6 +10,7 @@ import numpy as np
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.preprocessing import normalize
 from scipy.sparse import hstack
+import genre_list as gl
 
 raw, outdir = sys.argv[1], sys.argv[2]
 
@@ -56,10 +57,7 @@ def nm(a):  # "Oda, Eiichiro" -> "Eiichiro Oda"
         return f"{first} {last}"
     return n
 
-GV, gix = [], {}
-def G(name):
-    if name not in gix: gix[name] = len(GV); GV.append(name)
-    return gix[name]
+GV = gl.NAMES  # the shared genre list; AniList's genres and well-rated tags are mapped onto it
 AU, aix = [], {}
 def A(name):
     if name not in aix: aix[name] = len(AU); AU.append(name)
@@ -104,7 +102,7 @@ for k, m in enumerate(rows):
     out.append([
         m["mal_id"], m.get("title") or en, TYPES.index(m["type"]), m.get("chapters") or 0, m.get("volumes") or 0,
         pub.get("year") or 0, int(round((m.get("score") or 0) * 100)), [A(a) for a in authors],
-        sorted({G(g) for g in gs}), STATUS.get(m.get("status"), 0), m.get("members") or 0,
+        [gl.ORDER[g] for g in gl.from_anilist(gs, m.get("al_tags") or [])], STATUS.get(m.get("status"), 0), m.get("members") or 0,
         en if en and en != m.get("title") else "", img_path, tg,
     ])
 

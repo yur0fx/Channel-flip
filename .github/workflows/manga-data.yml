@@ -1,4 +1,4 @@
-name: Update manga data and recommendations
+name: Update anime, manga and recommendations
 
 # Also refreshes the "If you like this" picks for anime and manga from AniList's community recommendations
 # (what real viewers and readers voted for), filled out with the site's own similarity matches.
@@ -12,7 +12,7 @@ on:
     - cron: "23 4 * * *"   # every day, 04:23 UTC
   push:
     branches: [main]
-    paths: ["tools/fetch_manga_anilist.py", "tools/build_manga.py", "tools/fetch_recs_anilist.py", "tools/merge_recs.py", ".github/workflows/manga-data.yml"]
+    paths: ["tools/fetch_manga_anilist.py", "tools/build_manga.py", "tools/fetch_recs_anilist.py", "tools/merge_recs.py", "tools/update_anime.py", "tools/genre_list.py", "assets/genres.js", ".github/workflows/manga-data.yml"]
 
 permissions:
   contents: write
@@ -48,6 +48,9 @@ jobs:
         run: |
           python tools/fetch_recs_anilist.py data/cache/anilist-recs.json.gz --anime 12000 --manga 11000 \
             --budget-minutes 30 --summary data/cache/last-recs-run.txt
+      - name: Refresh the anime list, scores and genres from MyAnimeList data
+        continue-on-error: true
+        run: python tools/update_anime.py data
       - name: Merge recommendations
         run: python tools/merge_recs.py data
       - name: Commit updated data
@@ -55,8 +58,10 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A data
+          # the raw caches are big: keep them weekly (and after code changes) so the repository stays small
+          if [ "${{ github.event_name }}" = schedule ] && [ "$(date -u +%u)" != 7 ]; then git reset -q -- data/cache/*.gz && git checkout -q -- data/cache; git add data/cache/*.txt; fi
           if git diff --cached --quiet; then echo "No changes"; exit 0; fi
-          git commit -m "Update manga data and recommendations from AniList"
+          git commit -m "Update anime, manga and recommendations"
           git pull --rebase origin main   # page edits may have landed during the run
           git push
       - name: Rebuild GitHub Pages

@@ -12,11 +12,11 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='6' y='14' width='52' height='40' rx='10' fill='%23221e2c'/%3E%3Crect x='12' y='20' width='40' height='28' rx='6' fill='%2386e9cf'/%3E%3Cpath d='M24 6l8 8 8-8' stroke='%23ff5d4f' stroke-width='4' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=DotGothic16&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="assets/site.css?v=5">
+<link rel="stylesheet" href="assets/site.css?v=6">
 
 </head>
 <body>
-<div class="glow" id="glow" aria-hidden="true"></div>
+<div class="art" id="art" aria-hidden="true"><i></i><i></i></div>
 
 <header class="top">
   <div class="brandline">
@@ -43,33 +43,52 @@
 </header>
 
 <main class="wrap">
-  <section class="tv" aria-label="Current pick">
-    <div class="screen" id="screen" aria-live="polite">
-      <canvas id="noise" aria-hidden="true"></canvas>
-      <div id="tvContent"></div>
+  <section class="screen" id="screen" aria-label="Current pick" aria-live="polite"><div id="tvContent"></div></section>
+    <section class="lists guide" aria-label="Your lists">
+      <div class="tabs" role="tablist" aria-label="Your lists">
+        <button type="button" role="tab" id="tab-fy" aria-controls="pane-fy" aria-selected="true">For you</button>
+        <button type="button" role="tab" id="tab-tg" aria-controls="pane-tg" aria-selected="false">Together</button>
+        <button type="button" role="tab" id="tab-lists" aria-controls="pane-lists" aria-selected="false">My lists</button>
+        <button type="button" role="tab" id="tab-stats" aria-controls="pane-stats" aria-selected="false">Stats</button>
+      </div>
+      <div class="pane" role="tabpanel" id="pane-fy" aria-labelledby="tab-fy"><ul class="list fy-list" id="fyList"></ul></div>
+      <div class="pane" role="tabpanel" id="pane-tg" aria-labelledby="tab-tg" hidden>
+        <p class="hint">Add a few shows your friend loves. Picks that fit both of you show up below.</p>
+        <div class="mini-find"><input type="search" id="fq" class="mini-in" placeholder="Add a friend's favorite…" aria-label="Search a show your friend loves" autocomplete="off"><ul class="results" id="fresults" hidden></ul></div>
+        <div class="chips" id="friendChips"></div>
+        <ul class="list fy-list" id="tgList"></ul>
+      </div>
+      <div class="pane" role="tabpanel" id="pane-lists" aria-labelledby="tab-lists" hidden>
+        <div class="seg" role="group" aria-label="Which list">
+          <button type="button" data-l="loved" aria-pressed="true">Loved <b id="nLoved"></b></button>
+          <button type="button" data-l="saved" aria-pressed="false">Watchlist <b id="wlCount"></b></button>
+          <button type="button" data-l="seen" aria-pressed="false">Read <b id="nSeen"></b></button>
+        </div>
+        <ul class="list" id="lovedList"></ul>
+        <ul class="list" id="watchlist" hidden></ul>
+        <div id="seenWrap" hidden><ul class="list" id="seenList"></ul><button type="button" class="linkbtn" id="clearSeen">Reset seen list</button></div>
+        <div class="import">
+          <label class="btn" for="malFile">Import my MyAnimeList list</label>
+          <input type="file" id="malFile" accept=".xml,.gz,application/xml,text/xml,application/gzip" hidden>
+          <p class="hint" id="importNote">On MyAnimeList go to Profile → Export (manga list), then pick the downloaded .xml.gz file here.</p>
+        </div>
+      </div>
+      <div class="pane" role="tabpanel" id="pane-stats" aria-labelledby="tab-stats" hidden><div id="stats"></div></div>
+    </section>
+</main>
+
+<div class="deck" role="region" aria-label="Controls">
+  <div class="deck-top"><p class="count" id="count" hidden></p><div class="picked" id="picked"></div></div>
+  <div class="deck-in">
+    <div class="deck-go">
+      <button type="button" class="dbtn sq" id="backBtn" aria-label="Go back to the previous channel" title="Previous channel" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></button>
+      <button class="flip" id="flipBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11l6-6 6 6M6 19l6-6 6 6"/></svg><span>Flip<span class="wide-only"> channel</span></span></button>
     </div>
-    <div class="tv-foot">
-      <span class="brand">MAL · VISION</span>
-      <span class="grille" aria-hidden="true"></span>
-      <span class="led"><i></i><span id="ledText">ON AIR</span></span>
-    </div>
-  </section>
-
-  <div class="side">
-  <aside class="remote" aria-label="Remote">
-    <div class="lcd"><div class="count" id="count"></div></div>
-    <button class="flip" id="flipBtn" type="button"><span aria-hidden="true" class="rk">▲</span>Flip channel</button>
-    <div class="keys"><button type="button" class="key" id="backBtn" disabled><span aria-hidden="true">◀</span> Go back</button><button type="button" class="key" id="listBtn">See the list</button></div>
-
-    <div class="chips" id="pool" aria-label="Pick from"></div>
-
-    <div class="gbox">
-      <button type="button" class="gopen" id="genresBtn" aria-haspopup="dialog"><span>Genres</span><span class="fsum" id="gState"></span></button>
-      <div class="picked" id="picked"></div>
-    </div>
-
-    <details class="filters" id="filtersBox">
-      <summary><span>Filters</span><span class="fsum" id="fSum"></span></summary>
+    <div class="pools" id="pool" role="group" aria-label="Pick from"></div>
+    <div class="deck-set">
+      <button type="button" class="dbtn" id="genresBtn" aria-haspopup="dialog" aria-label="Genres" title="Genres (G)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h7v6H4zM13.5 5H20v6h-6.5zM4 13.5h7V20H4zM13.5 13.5H20V20h-6.5z"/></svg><span class="wide-only">Genres</span><b id="gState" hidden></b></button>
+      <details class="filters" id="filtersBox">
+        <summary class="dbtn" aria-label="Filters" title="Filters"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M18 7h2M4 17h2M11 17h9M15.500 4.500v5M8.500 14.500v5"/></svg><span class="wide-only">Filters</span><b id="fSum" hidden></b></summary>
       <div class="fbody">
         <div class="group">
           <div class="label">Format</div>
@@ -104,43 +123,11 @@
         </div>
         <button type="button" class="linkbtn" id="resetFilters">Reset all filters</button>
       </div>
-    </details>
-
-  </aside>
-    <section class="lists guide" aria-label="Your lists">
-      <div class="tabs" role="tablist" aria-label="Your lists">
-        <button type="button" role="tab" id="tab-fy" aria-controls="pane-fy" aria-selected="true">For you</button>
-        <button type="button" role="tab" id="tab-tg" aria-controls="pane-tg" aria-selected="false">Together</button>
-        <button type="button" role="tab" id="tab-lists" aria-controls="pane-lists" aria-selected="false">My lists</button>
-        <button type="button" role="tab" id="tab-stats" aria-controls="pane-stats" aria-selected="false">Stats</button>
-      </div>
-      <div class="pane" role="tabpanel" id="pane-fy" aria-labelledby="tab-fy"><ul class="list fy-list" id="fyList"></ul></div>
-      <div class="pane" role="tabpanel" id="pane-tg" aria-labelledby="tab-tg" hidden>
-        <p class="hint">Add a few shows your friend loves. Picks that fit both of you show up below.</p>
-        <div class="mini-find"><input type="search" id="fq" class="mini-in" placeholder="Add a friend's favorite…" aria-label="Search a show your friend loves" autocomplete="off"><ul class="results" id="fresults" hidden></ul></div>
-        <div class="chips" id="friendChips"></div>
-        <ul class="list fy-list" id="tgList"></ul>
-      </div>
-      <div class="pane" role="tabpanel" id="pane-lists" aria-labelledby="tab-lists" hidden>
-        <div class="seg" role="group" aria-label="Which list">
-          <button type="button" data-l="loved" aria-pressed="true">Loved <b id="nLoved"></b></button>
-          <button type="button" data-l="saved" aria-pressed="false">Watchlist <b id="wlCount"></b></button>
-          <button type="button" data-l="seen" aria-pressed="false">Read <b id="nSeen"></b></button>
-        </div>
-        <ul class="list" id="lovedList"></ul>
-        <ul class="list" id="watchlist" hidden></ul>
-        <div id="seenWrap" hidden><ul class="list" id="seenList"></ul><button type="button" class="linkbtn" id="clearSeen">Reset seen list</button></div>
-        <div class="import">
-          <label class="btn" for="malFile">Import my MyAnimeList list</label>
-          <input type="file" id="malFile" accept=".xml,.gz,application/xml,text/xml,application/gzip" hidden>
-          <p class="hint" id="importNote">On MyAnimeList go to Profile → Export (manga list), then pick the downloaded .xml.gz file here.</p>
-        </div>
-      </div>
-      <div class="pane" role="tabpanel" id="pane-stats" aria-labelledby="tab-stats" hidden><div id="stats"></div></div>
-    </section>
+      </details>
+      <button type="button" class="dbtn seelist" id="listBtn"></button>
+    </div>
   </div>
-</main>
-<div class="dock"><button type="button" class="dkey" id="dockGenres" aria-haspopup="dialog">Genres<b id="dockN" hidden></b></button><button type="button" class="flip" id="dockFlip"><span aria-hidden="true" class="rk">▲</span>Flip channel</button></div>
+</div>
 
 <dialog class="guide-dlg" id="guide" aria-label="Guide">
   <div class="gframe">
@@ -164,7 +151,7 @@
       <div role="tabpanel" id="gpList" aria-labelledby="gtList" hidden>
         <div class="gtools"><label class="gsort">Sort by <select id="gSort"><option value="pop">Most popular</option><option value="score">Highest rated</option><option value="new">Newest</option><option value="az">A to Z</option></select></label></div>
         <div class="glist" id="gList"></div>
-        <p class="hint" id="gEmpty" hidden>Nothing matches these filters. Clear a genre or loosen a filter on the remote.</p>
+        <p class="hint" id="gEmpty" hidden>Nothing matches these filters. Clear a genre or loosen a filter.</p>
         <button type="button" class="btn gmore" id="gMore">Show more</button>
       </div>
     </div>
@@ -177,8 +164,9 @@
 </details>
 
 <div class="boot" id="boot" role="status"><div class="boot-in"><b>Tuning in…</b><span id="bootMsg">Loading manga from AniList…</span></div></div>
-<script src="assets/genres.js?v=5"></script>
-<script src="assets/guide.js?v=5"></script>
+<script src="assets/genres.js?v=6"></script>
+<script src="assets/guide.js?v=6"></script>
+<script src="assets/flip.js?v=6"></script>
 <script>
 (async()=>{
 const SITE=true, POSTERS=true;
@@ -275,7 +263,7 @@ const __animeHours = a=>{const eps=a.ty==="Movie"?1:a.ep; if(!eps) return Infini
 const BY_ID = new Map(DATA.map(a=>[a.i,a]));
 const HAS_ST = new Set(DATA.flatMap(a=>a.studios));
 
-const POOLS=[{k:"all",n:"All manga"},{k:"pop",n:"Popular hits"},{k:"gems",n:"Hidden gems"},{k:"foryou",n:"♥ For you"},{k:"together",n:"Together"},{k:"mood",n:"Mood picks"}];
+const POOLS=[{k:"all",n:"All manga"},{k:"pop",n:"Popular hits"},{k:"gems",n:"Hidden gems"},{k:"foryou",n:"For you"},{k:"together",n:"Together"},{k:"mood",n:"Mood picks"}];
 const TIMES=[{k:"3",n:"Tonight (≤3h)",h:3},{k:"12",n:"A weekend (≤12h)",h:12},{k:"30",n:"A week (≤30h)",h:30}];
 const QUICK_STUDIOS=["Tatsuki Fujimoto","Inio Asano","Naoki Urasawa","Kentarou Miura","Hiromu Arakawa","ONE","Junji Itou","Takehiko Inoue","Gege Akutami","Hajime Isayama","Eiichiro Oda","Yoshihiro Togashi"];
 const TYPES=[{k:"Manga",n:"Manga"},{k:"Manhwa",n:"Manhwa (Korean)"},{k:"Manhua",n:"Manhua (Chinese)"},{k:"Light Novel",n:"Light novel"},{k:"Novel",n:"Novel"},{k:"One-shot",n:"One-shot"},{k:"OEL",n:"OEL"}];
@@ -370,10 +358,9 @@ function setGenre(g,to){
 }
 function clearGenres(){state.genres.clear();state.avoid.clear();changed();}
 function renderPicked(){
-  const w=[...state.genres], s=[...state.avoid];
-  $("gState").textContent=w.length?w.length+" picked":"any";
-  $("dockN").textContent=w.length;$("dockN").hidden=!w.length;
-  $("picked").innerHTML=w.map(g=>`<button type="button" class="pk" data-g="${esc(g)}" title="Remove ${esc(g)}">${esc(g)} ✕</button>`).join("")+s.map(g=>`<button type="button" class="pk no" data-g="${esc(g)}" title="Stop skipping ${esc(g)}">No ${esc(g)} ✕</button>`).join("");
+  const w=[...state.genres];
+  $("gState").textContent=w.length;$("gState").hidden=!w.length;
+  $("picked").innerHTML=w.map(g=>`<button type="button" class="pk" data-g="${esc(g)}" title="Remove ${esc(g)}">${esc(g)} ✕</button>`).join("");
   $("picked").querySelectorAll(".pk").forEach(b=>b.onclick=()=>setGenre(b.dataset.g,""));
   document.querySelectorAll("#tags button[data-g]").forEach(b=>b.setAttribute("aria-pressed",state.genres.has(b.dataset.g)));
 }
@@ -400,13 +387,13 @@ function renderChips(){
   const st=[...QUICK_STUDIOS.filter(s=>HAS_ST.has(s)),...[...state.studios].filter(s=>!QUICK_STUDIOS.includes(s))];
   makeChips($("studios"),st,k=>state.studios.has(k),k=>toggleSet(state.studios,k),"st");
   [...$("pool").children].forEach(c=>{if(c.id.endsWith("-mood"))c.hidden=!state.mood.length;});
-  $("pool").classList.toggle("five",!state.mood.length);
 }
 
-function changed(){poolCache=null;baseCache=null;fyCache=null;tgCache=null;persist();updateCount();renderForYou();renderSum();renderTogether();renderStats();renderPicked();if(guide)guide.refresh();}
+let requeue=0;
+function changed(){clearTimeout(requeue);requeue=setTimeout(()=>{if(!flipping)queueNext();},500);poolCache=null;baseCache=null;fyCache=null;tgCache=null;persist();updateCount();renderForYou();renderSum();renderTogether();renderStats();renderPicked();if(guide)guide.refresh();}
 function renderSum(){
   const n=state.lengths.size+state.eras.size+state.studios.size+(state.time?1:0)+(state.types.size&&state.types.size<TYPES.length?1:0)+(state.min>0?1:0)+(state.starters?1:0)+(state.unaired?1:0)+(state.hideSeen?1:0);
-  $("fSum").textContent=n?n+" on":"none";
+  $("fSum").textContent=n;$("fSum").hidden=!n;
 }
 function renderForYou(){
   const el=$("fyList");if(!el)return;
@@ -415,40 +402,41 @@ function renderForYou(){
   el.querySelectorAll("button.fy").forEach(b=>b.onclick=()=>tuneTo(+b.dataset.id));
 }
 function updateCount(){
-  const n=pool().length;
-  $("count").textContent=state.pool==="foryou"&&!state.loved.length&&!state.saved.length?"Tap ♡ Loved on a few manga to tune this channel":state.pool==="together"&&!state.friend.length?"Add your friend's favorites under Together":n?`${n.toLocaleString("en")} manga on the dial${state.pool==="all"&&n<DATA.length?` (filters hide ${(DATA.length-n).toLocaleString("en")})`:""}`:"No signal with these filters";
-  $("flipBtn").disabled=!n;$("dockFlip").disabled=!n;
+  const n=pool().length, tip=state.pool==="foryou"&&!state.loved.length&&!state.saved.length?"Mark a few manga as loved and this channel tunes itself to you.":state.pool==="together"&&!state.friend.length?"Add your friend's favorites under Together, further down the page.":n?"":"Nothing fits all your filters. Clear one to get a picture back.";
+  $("count").textContent=tip;$("count").hidden=!tip;
+  $("listBtn").textContent=n.toLocaleString("en")+" "+"manga";$("listBtn").title="See the list";
+  $("flipBtn").disabled=!n;
 }
 
 function render(a){
   const tv=$("tvContent");
-  if(!a){setArt(null);tv.innerHTML=`<div class="empty">NO SIGNAL<small>No title fits all your filters at once.</small><div class="actions"><button type="button" class="btn" id="fixG">Clear genres</button><button type="button" class="btn" id="fixF">Reset all filters</button></div></div>`;$("fixG").onclick=()=>{clearGenres();flip();};$("fixF").onclick=()=>{resetFilters();flip();};$("ledText").textContent="STANDBY";return;}
-  $("ledText").textContent=a.hiatus?"ON HIATUS":a.status===1?"PUBLISHING":a.status===2?"NOT OUT YET":"ON AIR";
+  if(!a){setArt(null);tv.innerHTML=`<div class="empty">No signal<small>No title fits all your filters at once.</small><div class="actions"><button type="button" class="btn" id="fixG">Clear genres</button><button type="button" class="btn" id="fixF">Reset all filters</button></div></div>`;$("fixG").onclick=()=>{clearGenres();flip();};$("fixF").onclick=()=>{resetFilters();flip();};return;}
+  const live=a.hiatus?"On hiatus":a.status===1?"Publishing now":a.status===2?"Not out yet":"";
   const isSaved=state.saved.includes(a.i), isSeen=state.seen.includes(a.i), isLoved=state.loved.includes(a.i);
-  const eps=a.ty==="One-shot"?"One-shot":([a.ep?a.ep+" ch":"",a.vol?a.vol+" vol":""].filter(Boolean).join(" · ")||(a.status===1?"ongoing":"? ch"));
-  const score=a.s>0?`★ ${a.s.toFixed(2)}<small>${a.mal?"MAL SCORE":"AVG SCORE"}</small>`:`★ —<small>NOT SCORED</small>`;
+  const eps=a.ty==="One-shot"?"One-shot":([a.ep?a.ep+" ch":"",a.vol?a.vol+" vol":""].filter(Boolean).join(", ")||(a.status===1?"ongoing":"? ch"));
+  const score=a.s>0?`<b>★ ${a.s.toFixed(2)}</b> ${a.mal?"on MyAnimeList":"average score"}`:"Not scored yet";
+  const tl=a.t.length, size=tl<=12?"xl":tl<=24?"l":tl<=44?"m":"s";
   tv.innerHTML=`
-    <div class="osd"><div class="ch">${a.i<0?"ANILIST":"MAL"}<br><b>${Math.abs(a.i)}</b></div><div class="score">${score}</div></div>
-    <div class="bg" aria-hidden="true"></div>
     <div class="show">
-      <div class="head"><div class="hl">
-      <div class="title-row"><h2><a href="${malUrl(a)}" target="_blank" rel="noopener" id="titleLink">${esc(a.t)}</a></h2><button class="copy" id="copyBtn" type="button" aria-label="Copy manga name">Copy</button></div>
-      ${a.jp?`<p class="jp">${esc(a.jp)}</p>`:""}
-      <div class="meta"><span>${a.y||"Year ?"}</span><span>${esc(a.ty)}</span><span>${eps}</span>${a.studios.length?a.studios.slice(0,2).map(s=>`<button type="button" class="stlink" data-st="${esc(s)}" title="Only flip to manga by ${esc(s)}">${esc(s)}</button>`).join(""):(a.st?`<span>${esc(a.st)}</span>`:"")}${isFinite(hoursOf(a))&&a.ty!=="One-shot"?`<span>${fmtH(hoursOf(a))}</span>`:""}${a.m?`<span>${fmtM(a.m)} members</span>`:""}${a.hiatus?"<span>on hiatus</span>":a.status===1?"<span>publishing</span>":""}${a.status===2?"<span>not yet published</span>":""}</div>
+      ${posterUrl(a)?`<a class="poster" href="${malUrl(a)}" target="_blank" rel="noopener" aria-hidden="true" tabindex="-1" style="background:#ffffff12 center/cover url('${posterUrl(a)}')"><img src="${bigPoster(a)}" alt="" onerror="const u='${posterUrl(a)}';if(this.src!==u)this.src=u;else this.parentNode.remove()"></a>`:""}
+      <div class="ident" data-in><span class="chno">${chLabel(a)}</span>${live?`<span class="live">${live}</span>`:""}</div>
+      <h2 class="t-${size}" data-in><a href="${malUrl(a)}" target="_blank" rel="noopener" id="titleLink">${esc(a.t)}</a></h2>
+      ${a.jp?`<p class="jp" data-in>${esc(a.jp)}</p>`:""}
+      <div class="meta" data-in><span class="score">${score}</span><span>${a.y||"Year unknown"}</span><span>${esc(a.ty)}</span><span>${eps}</span>${a.studios.length?a.studios.slice(0,2).map(s=>`<button type="button" class="stlink" data-st="${esc(s)}" title="Only flip to manga by ${esc(s)}">${esc(s)}</button>`).join(""):(a.st?`<span>${esc(a.st)}</span>`:"")}${isFinite(hoursOf(a))&&a.ty!=="One-shot"?`<span>${fmtH(hoursOf(a))}</span>`:""}${a.m?`<span>${fmtM(a.m)} members</span>`:""}</div>
       ${a.l?`<p class="log">${esc(a.l)}</p>`:""}
-      </div>${posterUrl(a)?`<a class="poster" href="${malUrl(a)}" target="_blank" rel="noopener" aria-hidden="true" tabindex="-1"><img src="${posterUrl(a)}" alt="" onerror="this.parentNode.remove()"></a>`:""}</div>
-      ${SITE?`<div class="syn" id="syn" data-id="${a.i}">${synHtml(a)}</div>`:(a.l?"":`<p class="nolog">No premise saved for this one. Open it on MyAnimeList for the synopsis, trailer and reviews.</p>`)}
-      ${a.g.length?`<div class="tags" id="tags">${a.g.map((g,k)=>`<button type="button" data-g="${esc(g)}" aria-pressed="${state.genres.has(g)}" title="Only flip to ${esc(g)} shows"${k>=8?" hidden":""}>${esc(g)}</button>`).join("")}${a.g.length>8?`<button type="button" class="more" id="moreTags">+${a.g.length-8}</button>`:""}</div>`:""}
-      <div class="actions">
+      ${SITE?`<div class="syn" data-in id="syn" data-id="${a.i}">${synHtml(a)}</div>`:(a.l?"":`<p class="nolog">No premise saved for this one. Open it on MyAnimeList for the synopsis, trailer and reviews.</p>`)}
+      ${a.g.length?`<div class="tags" data-in id="tags">${a.g.map((g,k)=>`<button type="button" data-g="${esc(g)}" aria-pressed="${state.genres.has(g)}" title="Only flip to ${esc(g)} shows"${k>=8?" hidden":""}>${esc(g)}</button>`).join("")}${a.g.length>8?`<button type="button" class="more" id="moreTags">+${a.g.length-8}</button>`:""}</div>`:""}
+      ${SITE?`<div class="watch" data-in id="watch" data-id="${a.i}">${watchHtml(a)}</div>`:""}
+      <div class="actions" data-in>
         <a class="btn mal" href="${malUrl(a)}" target="_blank" rel="noopener">${a.i<0?"AniList":"MyAnimeList"} ↗</a>
         <button class="btn ${isSaved?"saved":""}" id="saveBtn" type="button" aria-pressed="${isSaved}">${isSaved?"★ Watchlist":"☆ Watchlist"}</button>
         <button class="btn ${isLoved?"loved":""}" id="loveBtn" type="button" aria-pressed="${isLoved}">${isLoved?"♥ Loved":"♡ Loved"}</button>
-        <button class="btn" id="seenBtn" type="button" title="Mark as read and flip again">${isSeen?"✓ Read":"Read · next"}</button>
+        <button class="btn" id="seenBtn" type="button" title="Mark as read and flip again">${isSeen?"✓ Read":"Read, next"}</button>
+        <button class="btn" id="copyBtn" type="button">Copy name</button>
         <button class="btn" id="shareBtn" type="button">Share</button>
       </div>
-      ${SITE?`<div class="watch" id="watch" data-id="${a.i}">${watchHtml(a)}</div>`:""}
-      ${recsHtml(a)}
-    </div>`;
+    </div>
+    ${recsHtml(a)}`;
   setArt(a);
   $("copyBtn").onclick=e=>copyName(a.t,e.currentTarget);
   const mt=$("moreTags");if(mt)mt.onclick=()=>{tv.querySelectorAll("#tags [hidden]").forEach(x=>x.hidden=false);mt.remove();};
@@ -468,20 +456,28 @@ function render(a){
     if(b.dataset.g) setGenre(b.dataset.g,state.genres.has(b.dataset.g)?"":"want");
   });
 }
+/* larger cover for the main poster (MyAnimeList serves an "l" size; AniList covers are already large) */
+const bigPoster=a=>{const u=posterUrl(a);return u.includes("cdn.myanimelist.net")?u.replace(/\.jpg$/,"l.jpg"):u;};
+const chLabel=a=>"CH "+Math.abs(a.i);
+/* the wall of artwork behind everything: AniList's wide banner when there is one, else the poster, softened */
+const LOOK=new Map(); let artSide=0, artNow="";
 function setArt(a){
-  if(!a) $("glow").style.setProperty("--art","none");
-  const u=a&&posterUrl(a), v=u?`url("${u}")`:"none";
-  $("screen").style.setProperty("--art",v);
-  if(!flipping) $("glow").style.setProperty("--art",v);
+  const look=a&&LOOK.get(a.i)||{}, u=a?look.banner||posterUrl(a):"", box=$("art");
+  document.documentElement.style.setProperty("--c",look.color||"#8ff0cf");
+  if(u===artNow) return; artNow=u;
+  const show=()=>{if(artNow!==u)return;artSide^=1;const on=box.children[artSide], off=box.children[artSide^1];
+    on.style.backgroundImage=u?`url("${u}")`:"none";on.className=(look.banner?"wide":"soft")+" on";off.classList.remove("on");};
+  if(!u) return show();
+  const im=new Image();im.onload=show;im.onerror=()=>{if(look.banner){delete look.banner;artNow="";if(state.current===a)setArt(a);}};im.src=u;
 }
 function recsHtml(a){
   if(!RECS[a.i]) return `<section class="recs"><p class="syn-load">Finding manga like this on AniList…</p></section>`;
   const list=(RECS[a.i]||[]).map(([id])=>BY_ID.get(id)).filter(Boolean);
   if(!list.length) return "";
   const seen=new Set(state.seen);
-  return `<section class="recs" aria-label="More like this"><div class="recs-head"><h3>If you like this</h3><span>Tap one to tune in</span></div><div class="rec-grid">${list.map(r=>{
+  return `<section class="recs" aria-label="More like this"><div class="recs-head"><h3>If you like this</h3></div><div class="rec-grid">${list.map(r=>{
     const both=r.g.filter(x=>a.g.includes(x)&&!CF_GENRES.broad.includes(x)&&!["Shounen","Seinen","Shoujo","Josei","School","Award Winning"].includes(x)).slice(0,2);
-    return `<button type="button" class="rec${seen.has(r.i)?" is-seen":""}" data-id="${r.i}"><span class="rp" data-l="${esc((r.t||"?").trim()[0]||"?")}">${posterUrl(r)?`<img class="th" src="${posterUrl(r)}" alt="" loading="lazy" onerror="this.remove()">`:""}${r.s>0?`<b class="rs">★ ${r.s.toFixed(1)}</b>`:""}</span><span class="rt">${esc(r.t)}</span><span class="rm2">${r.ty} · ${r.y||"?"}${seen.has(r.i)?" · seen":""}</span>${both.length?`<span class="rb">${both.map(esc).join(" · ")}</span>`:""}</button>`}).join("")}</div></section>`;
+    return `<button type="button" class="rec${seen.has(r.i)?" is-seen":""}" data-id="${r.i}"><span class="rp" data-l="${esc((r.t||"?").trim()[0]||"?")}">${posterUrl(r)?`<img class="th" src="${posterUrl(r)}" alt="" loading="lazy" onerror="this.remove()">`:""}${r.s>0?`<b class="rs">★ ${r.s.toFixed(1)}</b>`:""}</span><span class="rt">${esc(r.t)}</span><span class="rm2">${r.ty}, ${r.y||"?"}${seen.has(r.i)?", seen":""}</span>${both.length?`<span class="rb">${both.map(esc).join(" · ")}</span>`:""}</button>`}).join("")}</div></section>`;
 }
 let fyCache=null;
 function forYou(){
@@ -514,9 +510,10 @@ function renderLists(){
   mk($("seenList"),state.seen,"Shows you mark as seen are skipped when flipping.",id=>{toggle(state.seen,id);persist();renderLists();changed();if(state.current)render(state.current);});
   $("wlCount").textContent=state.saved.length||"";renderStats();$("nLoved").textContent=state.loved.length||"";$("nSeen").textContent=state.seen.length||"";
 }
+const reduceMotion=()=>matchMedia("(prefers-reduced-motion: reduce)").matches;
 function remember(){const c=state.current;if(c&&HIST[HIST.length-1]!==c.i)HIST.push(c.i);if(HIST.length>50)HIST.shift();$("backBtn").disabled=!HIST.length;}
 function goBack(){if(flipping||!HIST.length)return;const a=BY_ID.get(HIST.pop());$("backBtn").disabled=!HIST.length;if(a){state.current=a;render(a);}}
-function tuneTo(id){const a=BY_ID.get(id);if(!a)return;if(!state.current||state.current.i!==id)remember();state.current=a;render(a);$("screen").scrollIntoView({behavior:reduce?"auto":"smooth",block:"start"});}
+function tuneTo(id){const a=BY_ID.get(id);if(!a)return;if(!state.current||state.current.i!==id)remember();state.current=a;render(a);window.scrollTo({top:0,behavior:reduceMotion()?"auto":"smooth"});}
 
 /* search */
 const norm=s=>s.toLowerCase().normalize("NFKD").replace(/[^\w ]/g,"");
@@ -975,10 +972,12 @@ async function loadWatch(a){
   const keep=new Map();
   const add=(site,url,lang)=>{if(!url||!/^https:\/\//.test(url))return;const k=site.toLowerCase()+(lang||"");if(!keep.has(k))keep.set(k,{site,url,lang:lang&&lang!=="English"?lang:""});};
   try{
-    const q=`query($id:Int,$mal:Int,$t:MediaType){Media(id:$id,idMal:$mal,type:$t){externalLinks{site url type language isDisabled}}}`;
+    const q=`query($id:Int,$mal:Int,$t:MediaType){Media(id:$id,idMal:$mal,type:$t){bannerImage coverImage{color} externalLinks{site url type language isDisabled}}}`;
     const v=WATCH_KIND==="MANGA"?(a.i<0?{id:-a.i,t:"MANGA"}:{mal:a.i,t:"MANGA"}):{mal:a.i,t:"ANIME"};
     const r=await fetch("https://graphql.anilist.co",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({query:q,variables:v})});
     const j=r.ok?await r.json():null;
+    const md=j&&j.data&&j.data.Media;
+    if(md){LOOK.set(a.i,{banner:md.bannerImage||"",color:(md.coverImage&&md.coverImage.color)||""});if(state.current===a)setArt(a);}
     const links=((j&&j.data&&j.data.Media&&j.data.Media.externalLinks)||[]).filter(l=>!l.isDisabled);
     const ok=WATCH_KIND==="MANGA"?links.filter(l=>l.type==="STREAMING"||(l.type==="INFO"&&!/wikipedia|official site|twitter|x\.com/i.test(l.site))):links.filter(l=>l.type==="STREAMING");
     ok.sort((x,y)=>(!x.language||x.language==="English"?0:1)-(!y.language||y.language==="English"?0:1));
@@ -1035,35 +1034,34 @@ async function alOpenHash(){
   try{const d=await alq(`query($id:Int,$mal:Int){Media(id:$id,idMal:$mal,type:MANGA){${AL_FIELDS}}}`,id<0?{id:-id}:{mal:id},2);const nid=alAdd(d.Media);if(nid!=null)tuneTo(nid);}catch(e){}
 }
 
-/* static */
-const cv=$("noise"),cx=cv.getContext("2d");let noiseRaf=null;
-function noise(){
-  const w=cv.width=160,h=cv.height=100,img=cx.createImageData(w,h),d=img.data;
-  for(let i=0;i<d.length;i+=4){const v=Math.random()*255|0;d[i]=v;d[i+1]=v;d[i+2]=v+10;d[i+3]=255;}
-  cx.putImageData(img,0,0);noiseRaf=requestAnimationFrame(noise);
-}
-const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-let flipping=false;
+/* ---------- the flip ---------- */
+const reel=CF_initFlip({esc,posterUrl,chLabel});
+let flipping=false, queued=null;
 function pickFrom(p){
   if(p.length<=state.recent.length+1) return p[Math.random()*p.length|0];
   for(let tries=0;tries<30;tries++){const c=p[Math.random()*p.length|0];if(!state.recent.includes(c.i))return c;}
   return p[Math.random()*p.length|0];
 }
+/* the next pick and the channels rolling past are chosen ahead of time, so their posters are already loaded */
+function queueNext(){
+  const p=pool(); queued=null; if(!p.length) return;
+  const by=[];for(let k=0;k<5;k++)by.push(p[Math.random()*p.length|0]);
+  queued={pool:p,target:pickFrom(p),by};
+  reel.preload([queued.target,...by]);
+  const big=bigPoster(queued.target);if(big)new Image().src=big;
+}
 function flip(){
+  if(flipping){reel.skip();return;}
   const p=pool();
   if(!p.length){render(null);return;}
-  if(flipping)return;flipping=true;
-  const target=pickFrom(p);
+  if(!queued||queued.pool!==p||queued.target===state.current) queueNext();
+  const {target,by}=queued; flipping=true;
   state.recent.push(target.i);if(state.recent.length>Math.min(30,Math.floor(p.length/2)))state.recent.shift();
-  const scr=$("screen");scr.classList.add("flipping");noise();
-  let n=0;const steps=reduce?2:9;
-  const tick=()=>{
-    n++;
-    if(n<steps){render(p[Math.random()*p.length|0]);setTimeout(tick,45+n*n*3);}
-    else{cancelAnimationFrame(noiseRaf);scr.classList.remove("flipping");remember();state.current=target;flipping=false;render(target);}
-  };
-  tick();
+  reel.run([...(state.current?[state.current]:[]),...by,target],()=>{
+    remember();state.current=target;flipping=false;render(target);
+    if(navigator.vibrate) try{navigator.vibrate(12);}catch(e){}
+    setTimeout(queueNext,600);
+  });
 }
 
 renderChips();
@@ -1081,19 +1079,21 @@ function resetFilters(){
 }
 $("resetFilters").onclick=resetFilters;
 guide=CF_initGuide({DATA,state,esc,posterUrl,base,pool,setGenre,clearGenres,changed,tuneTo,flip,noun:n=>"manga"});
-$("genresBtn").onclick=$("dockGenres").onclick=()=>guide.open("genres");
+$("genresBtn").onclick=()=>guide.open("genres");
 $("listBtn").onclick=()=>guide.open("list");
 $("backBtn").onclick=goBack;
 $("clearSeen").onclick=()=>{state.seen=[];persist();renderLists();changed();};
-$("flipBtn").onclick=flip;$("dockFlip").onclick=flip;
-document.addEventListener("keydown",e=>{if(e.code==="Space"&&!$("guide").open&&!/INPUT|BUTTON|A|SELECT|TEXTAREA/.test(e.target.tagName)){e.preventDefault();flip();}
+$("flipBtn").onclick=flip;
+document.addEventListener("pointerdown",e=>{const f=$("filtersBox");if(f.open&&!f.contains(e.target)&&!e.target.closest(".stlink"))f.open=false;});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("filtersBox").open){$("filtersBox").open=false;$("filtersBox").firstElementChild.focus();}
+  if(e.code==="Space"&&!$("guide").open&&!e.target.closest("input,button,a,select,textarea,summary")){e.preventDefault();flip();}
   if(e.metaKey||e.ctrlKey||e.altKey||$("guide").open||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;
   if(e.key==="ArrowLeft"){e.preventDefault();goBack();}else if(e.key==="g"||e.key==="G"){e.preventDefault();guide.open("genres");}});
 $("totalCount").textContent=DATA.length.toLocaleString("en")+(LIVE_ONLY?" popular":"");
 
 updateCount();renderLists();renderForYou();renderSum();renderTogether();renderStats();renderPicked();
 document.querySelectorAll(".tabs [role=tab]").forEach(t=>t.onclick=()=>{document.querySelectorAll(".tabs [role=tab]").forEach(x=>{const on=x===t;x.setAttribute("aria-selected",on);$(x.getAttribute("aria-controls")).hidden=!on;});});
-const first=pool(),hid=hashId();state.current=hid?BY_ID.get(hid):(first.length?pickFrom(first):null);if(state.current)state.recent.push(state.current.i);render(state.current);
+const first=pool(),hid=hashId();state.current=hid?BY_ID.get(hid):(first.length?pickFrom(first):null);if(state.current)state.recent.push(state.current.i);render(state.current);setTimeout(queueNext,400);
 document.getElementById("boot").remove();
 alOpenHash();
 })();

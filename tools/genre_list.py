@@ -7,6 +7,30 @@ NAMES = [g[0] for grp in _d["groups"] for g in grp["g"]]
 ORDER = {n: i for i, n in enumerate(NAMES)}
 EXTRA = set(_d["extra"])
 BROAD = set(_d["broad"])
+ADULT = "Adult 18+"
+# Adult means graphic violence, horror or grown-up themes. Fanservice doesn't qualify a title, and explicit
+# titles are never in the catalog at all.
+NOT_ADULT = {"Ecchi", "Kids", "CGDCT", "Harem"}
+
+
+def adult_anime(rating, names):
+    """rating is MyAnimeList's: r = 17+ (violence), r+ = 17+ with nudity."""
+    n = set(names)
+    if n & NOT_ADULT or {"School", "Romance"} <= n:
+        return False
+    grown = {"Gore", "Adult Cast", "Organized Crime"}
+    return (rating == "r" and bool(n & grown)) or (rating == "r+" and bool(n & (grown | {"Horror", "Psychological"})))
+
+
+def adult_manga(names, tags, kind="Manga"):
+    """AniList gives manga no age rating, so go by its community-rated tags. Korean and Chinese comics don't carry
+    Seinen/Josei labels, so for those it's enough that nothing marks them as being for or about younger people."""
+    n, graphic = set(names), bool(set(tags) & {"Gore", "Body Horror", "Torture", "Cannibalism", "Drugs"})
+    if kind in ("Manhwa", "Manhua"):
+        young = {"Shounen", "Shoujo", "School", "Boarding School", "Teen Cast", "Child Cast", "Childcare"}
+        return not n & (NOT_ADULT | young) and (graphic or {"Adult Cast", "Horror"} <= n)
+    return not (n & NOT_ADULT or {"School", "Romance"} <= n) and bool(n & {"Seinen", "Josei", "Adult Cast"}) \
+        and graphic
 
 
 def _map(labels, table):

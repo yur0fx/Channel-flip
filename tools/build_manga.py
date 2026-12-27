@@ -57,6 +57,13 @@ def nm(a):  # "Oda, Eiichiro" -> "Eiichiro Oda"
         return f"{first} {last}"
     return n
 
+def manga_genres(gs, tags, kind):
+    names = gl.from_anilist(gs, tags)
+    if gl.adult_manga(names, tags, kind):
+        names = sorted(names + [gl.ADULT], key=gl.ORDER.get)
+    return [gl.ORDER[g] for g in names]
+
+
 GV = gl.NAMES  # the shared genre list; AniList's genres and well-rated tags are mapped onto it
 AU, aix = [], {}
 def A(name):
@@ -102,7 +109,7 @@ for k, m in enumerate(rows):
     out.append([
         m["mal_id"], m.get("title") or en, TYPES.index(m["type"]), m.get("chapters") or 0, m.get("volumes") or 0,
         pub.get("year") or 0, int(round((m.get("score") or 0) * 100)), [A(a) for a in authors],
-        [gl.ORDER[g] for g in gl.from_anilist(gs, m.get("al_tags") or [])], STATUS.get(m.get("status"), 0), m.get("members") or 0,
+        manga_genres(gs, m.get("al_tags") or [], m["type"]), STATUS.get(m.get("status"), 0), m.get("members") or 0,
         en if en and en != m.get("title") else "", img_path, tg,
     ])
 

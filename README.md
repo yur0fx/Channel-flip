@@ -6,6 +6,9 @@ It's a static site: two pages plus shared files in `assets/` and data in `data/`
 
 - `assets/genres.js` is the one genre list, used by both pages and the data scripts. Add or rename genres there.
 - `assets/guide.js` is the genre picker and list view, `assets/site.css` the styling.
+- `assets/flip.js` is the channel roll.
+- `assets/adult.js` is the 18+ date-of-birth check. Which titles count as Adult 18+ is decided in `tools/genre_list.py`.
+- `assets/account.js` is sign-in and syncing, `assets/firebase.js` a bundled build of `tools/account/firebase-src.js`. Accounts are off until a Firebase config is pasted into `assets/account-config.js` and `tools/account/firestore.rules` is published in the Firebase console.
 - `.github/workflows/manga-data.yml` refreshes anime, manga and recommendations every day with the scripts in `tools/`. Raw downloads are kept in `data/cache/`.
 
 ## Data and credits

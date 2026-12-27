@@ -122,7 +122,8 @@ for row in rows:
     if r:
         refresh(row, r)
     if r and r["genres"]:
-        names = set(genres_of(r)) | (set(gl.from_anilist([], AL.get(row[0], []))) & (gl.EXTRA | {"Slice of Life"}))
+        own = genres_of(r)
+        names = ({gl.ADULT} if gl.adult_anime(r["rating"], own) else set()) | set(own) | (set(gl.from_anilist([], AL.get(row[0], []))) & (gl.EXTRA | {"Slice of Life"}))
     elif r is None or not row[7] or row[0] in have:
         names = {OLD_V[g] for g in row[7]} & CORE  # not in the source: only the broad genres are trustworthy
     else:

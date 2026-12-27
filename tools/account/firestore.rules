@@ -1,0 +1,14 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Everyone can reach only their own saved lists. Everything else is closed.
+    match /users/{uid} {
+      allow get, delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['anime', 'manga', 'updated'])
+        && request.resource.data.anime is string && request.resource.data.anime.size() < 400000
+        && request.resource.data.manga is string && request.resource.data.manga.size() < 400000
+        && request.resource.data.updated == request.time;
+    }
+  }
+}

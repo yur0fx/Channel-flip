@@ -12,7 +12,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='6' y='14' width='52' height='40' rx='10' fill='%23221e2c'/%3E%3Crect x='12' y='20' width='40' height='28' rx='6' fill='%2386e9cf'/%3E%3Cpath d='M24 6l8 8 8-8' stroke='%23ff5d4f' stroke-width='4' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=DotGothic16&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="assets/site.css?v=7">
+<link rel="stylesheet" href="assets/site.css?v=11">
 
 </head>
 <body>
@@ -164,9 +164,12 @@
 </details>
 
 <div class="boot" id="boot" role="status"><div class="boot-in"><b>Tuning in…</b><span id="bootMsg">Loading manga from AniList…</span></div></div>
-<script src="assets/genres.js?v=7"></script>
-<script src="assets/guide.js?v=7"></script>
-<script src="assets/flip.js?v=7"></script>
+<script src="assets/genres.js?v=9"></script>
+<script src="assets/guide.js?v=9"></script>
+<script src="assets/flip.js?v=8"></script>
+<script src="assets/adult.js?v=1"></script>
+<script src="assets/account-config.js?v=1"></script>
+<script src="assets/account.js?v=9"></script>
 <script>
 (async()=>{
 const SITE=true, POSTERS=true;
@@ -198,10 +201,15 @@ function alType(m){
 }
 /* same mapping as tools/genre_list.py: genres, demographics and the 14 best-rated themes, in guide order */
 const AL_NAMES=CF_GENRES.groups.flatMap(x=>x.g.map(y=>y[0])), AL_MAP=n=>CF_GENRES.anilist[n]||n, AL_BROAD=new Set(CF_GENRES.broad);
-function alGenres(genres,tags){
+function alGenres(genres,tags,ty){
   const mapped=[...new Set(tags.filter(t=>!AL_DEMOS.has(t)).flatMap(AL_MAP))].filter(t=>AL_NAMES.includes(t));
   const themes=[...mapped.filter(t=>!AL_BROAD.has(t)).slice(0,14),...mapped.filter(t=>AL_BROAD.has(t))];
   const all=new Set([...genres.flatMap(AL_MAP),...tags.filter(t=>AL_DEMOS.has(t)),...themes]);
+  /* same rule as adult_manga in tools/genre_list.py */
+  const has=n=>all.has(n), graphic=["Gore","Body Horror","Torture","Cannibalism","Drugs"].some(t=>tags.includes(t));
+  if(!["Ecchi","Kids","CGDCT","Harem"].some(has)&&(ty==="Manhwa"||ty==="Manhua"
+    ?!["Shounen","Shoujo","School","Boarding School","Teen Cast","Child Cast","Childcare"].some(has)&&(graphic||(has("Adult Cast")&&has("Horror")))
+    :!(has("School")&&has("Romance"))&&["Seinen","Josei","Adult Cast"].some(has)&&graphic)) all.add("Adult 18+");
   return AL_NAMES.filter(n=>all.has(n));
 }
 function alParts(m){
@@ -217,7 +225,7 @@ function alParts(m){
   const t=m.title||{};
   return {id:m.idMal||-m.id, title:t.romaji||t.english||"?", en:t.english&&t.english!==t.romaji?t.english:"", ty,
     ch:m.chapters||0, vol:m.volumes||0, y:(m.startDate&&m.startDate.year)||0, score:m.averageScore||0, authors,
-    g:alGenres(m.genres||[],tags.map(x=>x.name)), status:AL_STATUS[m.status]??0,
+    g:alGenres(m.genres||[],tags.map(x=>x.name),ty), status:AL_STATUS[m.status]??0,
     members:m.popularity||0, img:(m.coverImage&&m.coverImage.large)?"al:"+m.coverImage.large.split("/").pop():"",
     tags:tags.filter(x=>!AL_DEMOS.has(x.name)).map(x=>x.name.toLowerCase())};
 }
@@ -263,7 +271,7 @@ const __animeHours = a=>{const eps=a.ty==="Movie"?1:a.ep; if(!eps) return Infini
 const BY_ID = new Map(DATA.map(a=>[a.i,a]));
 const HAS_ST = new Set(DATA.flatMap(a=>a.studios));
 
-const POOLS=[{k:"all",n:"All manga"},{k:"pop",n:"Popular hits"},{k:"gems",n:"Hidden gems"},{k:"foryou",n:"For you"},{k:"together",n:"Together"},{k:"mood",n:"Mood picks"}];
+const POOLS=[{k:"all",n:"All manga"},{k:"pop",n:"Popular"},{k:"gems",n:"Hidden gems"},{k:"foryou",n:"For you"},{k:"together",n:"Together"},{k:"adult",n:"Adult 18+"},{k:"mood",n:"Mood picks"}];
 const TIMES=[{k:"3",n:"Tonight (≤3h)",h:3},{k:"12",n:"A weekend (≤12h)",h:12},{k:"30",n:"A week (≤30h)",h:30}];
 const QUICK_STUDIOS=["Tatsuki Fujimoto","Inio Asano","Naoki Urasawa","Kentarou Miura","Hiromu Arakawa","ONE","Junji Itou","Takehiko Inoue","Gege Akutami","Hajime Isayama","Eiichiro Oda","Yoshihiro Togashi"];
 const TYPES=[{k:"Manga",n:"Manga"},{k:"Manhwa",n:"Manhwa (Korean)"},{k:"Manhua",n:"Manhua (Chinese)"},{k:"Light Novel",n:"Light novel"},{k:"Novel",n:"Novel"},{k:"One-shot",n:"One-shot"},{k:"OEL",n:"OEL"}];
@@ -283,7 +291,10 @@ const S="cfm.";
 /* saved genre picks may use a name from an older genre list */
 const RENAMED={"Mahou Shoujo":"Magical Girl","Zombie":"Zombies"};
 const known=l=>new Set(l.map(g=>RENAMED[g]||g).filter(g=>V.includes(g)));
+/* a saved or synced choice never skips the 18+ check */
+function gateAdult(){if(CF_adult.ok())return;if(state.pool==="adult")state.pool="all";state.genres.delete(CF_adult.NAME);}
 const HIST=[];
+let account=null;
 const state={
   pool:store.get(S+"pool","all"),
   genres:known(store.get(S+"genres",[])),
@@ -305,10 +316,12 @@ const state={
   seen:store.get(S+"seen",[]),
   current:null, recent:[]
 };
+gateAdult();
 function persist(){
   store.set(S+"pool",state.pool);
   for(const k of ["genres","avoid","types","lengths","eras","studios"]) store.set(S+k,[...state[k]]);
   for(const k of ["min","starters","unaired","hideSeen","saved","seen","loved","time","friend","mood","match"]) store.set(S+k,state[k]);
+  if(account) account.touch();
 }
 
 const $=id=>document.getElementById(id);
@@ -329,6 +342,7 @@ function base(){
   if(state.pool==="mood"){src=state.mood.map(id=>BY_ID.get(id)).filter(Boolean);}
   const tmax=state.time?+state.time:0, studs=state.studios;
   baseCache=src.filter(a=>{
+    if(state.pool==="adult"&&!a.g.includes(CF_adult.NAME)) return false;
     if(state.pool==="pop"&&a.m<30000) return false;
     if(state.pool==="gems"&&a.m>=8000) return false;
     if(state.pool!=="mood"&&state.min>0&&a.s<state.min) return false;
@@ -352,6 +366,7 @@ function pool(){
   return poolCache;
 }
 function setGenre(g,to){
+  if(g===CF_adult.NAME&&to==="want"&&!CF_adult.ok()){CF_adult.ask(()=>setGenre(g,to));return;}
   state.genres.delete(g);state.avoid.delete(g);
   if(to==="want")state.genres.add(g);else if(to==="skip")state.avoid.add(g);
   changed();
@@ -379,7 +394,7 @@ function makeChips(el,items,isOn,onTap,cls){
 }
 const toggleSet=(set,k)=>set.has(k)?set.delete(k):set.add(k);
 function renderChips(){
-  makeChips($("pool"),POOLS,k=>state.pool===k,k=>{state.pool=k;},"pool");
+  makeChips($("pool"),POOLS,k=>state.pool===k,k=>{if(k==="adult"&&!CF_adult.ok()){CF_adult.ask(()=>{state.pool=k;renderChips();changed();flip();});return;}state.pool=k;},"pool");
   makeChips($("types"),TYPES,k=>state.types.has(k),k=>toggleSet(state.types,k),"ty");
   makeChips($("lengths"),LENGTHS,k=>state.lengths.has(k),k=>toggleSet(state.lengths,k),"len");
   makeChips($("eras"),ERAS,k=>state.eras.has(k),k=>toggleSet(state.eras,k),"era");
@@ -1093,6 +1108,22 @@ updateCount();renderLists();renderForYou();renderSum();renderTogether();renderSt
 document.querySelectorAll(".tabs [role=tab]").forEach(t=>t.onclick=()=>{document.querySelectorAll(".tabs [role=tab]").forEach(x=>{const on=x===t;x.setAttribute("aria-selected",on);$(x.getAttribute("aria-controls")).hidden=!on;});});
 const first=pool(),hid=hashId();state.current=hid?BY_ID.get(hid):(first.length?pickFrom(first):null);if(state.current)state.recent.push(state.current.i);render(state.current);setTimeout(queueNext,400);
 document.getElementById("boot").remove();
+
+/* lists or filters changed outside this page (another tab, or the account): take them over and redraw */
+function reloadState(){
+  const g=(k,d)=>store.get(S+k,d), was=[state.loved,state.saved,state.seen].join("|");
+  for(const k of ["loved","saved","seen","friend","mood"]) state[k]=g(k,[]);
+  state.genres=known(g("genres",[]));state.avoid=known(g("avoid",["Kids","Ecchi","Harem"]));
+  state.types=new Set(g("types",["Manga","Manhwa","Manhua"]));for(const k of ["lengths","eras","studios"])state[k]=new Set(g(k,[]));
+  state.pool=g("pool","all");state.match=g("match","all");state.time=g("time","");state.min=g("min",7);
+  for(const k of ["starters","unaired","hideSeen"]){state[k]=g(k,k!=="unaired");$(k).checked=state[k];}
+  $("minScore").value=state.min;$("minOut").textContent=minLabel(+state.min);
+  gateAdult();renderChips();changed();renderLists();
+  if(state.current&&!reel.busy&&was!==[state.loved,state.saved,state.seen].join("|")) render(state.current);
+}
+let reloadT=0;
+addEventListener("storage",e=>{if(e.key&&e.key.startsWith(S)){clearTimeout(reloadT);reloadT=setTimeout(reloadState,120);}});
+account=CF_initAccount({section:"manga",reload:reloadState});
 alOpenHash();
 })();
 </script>

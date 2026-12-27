@@ -316,7 +316,8 @@ window.CF_GENRES = {
     ["Shoujo", "teen girls"],
     ["Seinen", "adult men"],
     ["Josei", "adult women"],
-    ["Kids"]
+    ["Kids"],
+    ["Adult 18+", "graphic violence, horror, grown-up themes"]
    ]
   }
  ],
@@ -645,6 +646,7 @@ window.CF_GENRES = {
   "4-koma"
  ],
  "broad": [
+  "Adult 18+",
   "Male Lead",
   "Female Lead",
   "Ensemble Cast",

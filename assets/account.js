@@ -110,12 +110,16 @@ window.CF_initAccount = function (cx) {
     "auth/invalid-credential": "That email and password don't match. Check them, or create an account.", "auth/user-not-found": "There's no account with that email yet.", "auth/wrong-password": "That password isn't right.",
     "auth/email-already-in-use": "There's already an account with that email. Sign in instead.", "auth/weak-password": "Use a password of at least 8 characters.", "auth/invalid-email": "That email address doesn't look right.",
     "auth/too-many-requests": "Too many tries. Wait a few minutes, or reset your password.", "auth/network-request-failed": "No connection. Check your internet and try again.", "auth/popup-blocked": "Your browser blocked the Google window. Allow pop-ups for this site, or use your email.",
-    "auth/user-disabled": "This account has been turned off."
+    "auth/user-disabled": "This account has been turned off.",
+    "auth/unauthorized-domain": "This site's address isn't on the Authorized domains list in Firebase yet.",
+    "auth/operation-not-allowed": "This way of signing in isn't switched on in Firebase yet.",
+    "auth/configuration-not-found": "Authentication isn't set up in Firebase yet.",
+    "auth/account-exists-with-different-credential": "You already have an account with this email. Sign in with your email and password instead."
   };
   function fail(e, where) {
     const c = e && e.code, el = $(where || "accErr");
     if (c === "auth/popup-closed-by-user" || c === "auth/cancelled-popup-request") { el.hidden = true; return; }
-    console.warn("account", c || e); el.classList.remove("good"); el.textContent = MSG[c] || "That didn't work. Try again in a moment."; el.hidden = false;
+    console.warn("account", c || e); el.classList.remove("good"); el.textContent = MSG[c] || "That didn't work. Try again in a moment. (" + String(c || e && e.message || "unknown").slice(0, 120) + ")"; el.hidden = false;
   }
   async function act(el, fn, where) {
     const all = [...dlg.querySelectorAll("button:not(.gx)")]; all.forEach(b => b.disabled = true); $(where || "accErr").hidden = true;

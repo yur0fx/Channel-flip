@@ -122,13 +122,15 @@ for row in rows:
     if r:
         refresh(row, r)
     if r and r["genres"]:
-        names = set(genres_of(r)) | (set(gl.from_anilist([], AL.get(row[0], []), 10)) & (gl.EXTRA | {"Slice of Life"}))
+        names = set(genres_of(r)) | (set(gl.from_anilist([], AL.get(row[0], []))) & (gl.EXTRA | {"Slice of Life"}))
     elif r is None or not row[7] or row[0] in have:
         names = {OLD_V[g] for g in row[7]} & CORE  # not in the source: only the broad genres are trustworthy
     else:
         names = set()
     names = sorted(names, key=gl.ORDER.get)
-    row[17] = [k for k in row[17] if ALIAS.get(TG[k], None) in names or TG[k] not in ALIAS]
+    # without AniList tags there is nothing to check an extra theme against, so its free-form tag stays
+    row[17] = [k for k in row[17] if TG[k] not in ALIAS or ALIAS[TG[k]] in names
+               or (ALIAS[TG[k]] in gl.EXTRA and row[0] not in AL)]
     row[17] += [tgi[n.lower()] for n in names if n.lower() in tgi and tgi[n.lower()] not in row[17]]
     row[7] = [gl.ORDER[n] for n in names]
     out.append(row)

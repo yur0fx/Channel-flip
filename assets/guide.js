@@ -8,7 +8,7 @@ window.CF_initGuide = function (cx) {
   const total = new Map();
   DATA.forEach(a => a.g.forEach(g => total.set(g, (total.get(g) || 0) + 1)));
   const groups = window.CF_GENRES.groups.map(gr => ({ n: gr.n, g: gr.g.filter(([n]) => total.has(n)) })).filter(gr => gr.g.length);
-  const cells = new Map();
+  const cells = new Map(), cells0 = groups.reduce((n, gr) => n + gr.g.length, 0), FOLD = 8;
   let tab = "genres", shown = PAGE;
 
   /* ---- genres ---- */
@@ -18,8 +18,11 @@ window.CF_initGuide = function (cx) {
     const sec = $("gg" + b.dataset.k);
     body.scrollTo({ top: sec.offsetTop - $("gJump").offsetHeight - 14, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   });
+  $("gFind").placeholder = `Search ${cells0} genres and themes…`;
   $("gGroups").innerHTML = groups.map((gr, k) => `<section class="ggroup" id="gg${k}"><h3>${esc(gr.n)}</h3><div class="ggrid">${gr.g.map(([n, hint]) =>
-    `<div class="gcell" data-g="${esc(n)}"><button type="button" class="gwant"><span class="gn">${esc(n)}${hint ? `<small>${esc(hint)}</small>` : ""}</span><span class="gc"></span></button><button type="button" class="gskip"><span aria-hidden="true">Skip</span></button></div>`).join("")}</div></section>`).join("");
+    `<div class="gcell" data-g="${esc(n)}"><button type="button" class="gwant"><span class="gn">${esc(n)}${hint ? `<small>${esc(hint)}</small>` : ""}</span><span class="gc"></span></button><button type="button" class="gskip"><span aria-hidden="true">Skip</span></button></div>`).join("")}</div>${gr.g.length > FOLD ? `<button type="button" class="gall">Show ${gr.g.length - FOLD} more</button>` : ""}</section>`).join("");
+  /* phones fold long groups; the stylesheet decides, so rotating to a wide screen shows everything */
+  $("gGroups").querySelectorAll(".gall").forEach(b => b.onclick = () => b.parentElement.classList.add("open"));
   $("gGroups").querySelectorAll(".gcell").forEach(el => {
     const g = el.dataset.g, want = el.querySelector(".gwant"), skip = el.querySelector(".gskip");
     skip.setAttribute("aria-label", "Skip " + g);
@@ -47,6 +50,7 @@ window.CF_initGuide = function (cx) {
   }
   $("gFind").oninput = e => {
     const q = e.target.value.trim().toLowerCase(); let hits = 0;
+    $("gGroups").classList.toggle("finding", !!q);
     $("gGroups").querySelectorAll(".ggroup").forEach(sec => {
       let any = false;
       sec.querySelectorAll(".gcell").forEach(c => { const ok = !q || c.textContent.toLowerCase().includes(q); c.hidden = !ok; if (ok) { any = true; hits++; } });

@@ -427,3 +427,13 @@ body{margin:0}img{max-width:100%}[hidden]{display:none!important}
   .tags button{padding:3px 13px}
 }
 @media (prefers-reduced-motion:reduce){.key{transition:none}}
+
+/* phones: long genre groups start folded, but never hide a genre that's picked or skipped */
+.gall{display:none}
+@media (max-width:720px){
+  .ggroup:not(.open) .gcell:nth-child(n+9):not(.on):not(.off){display:none}
+  .finding .ggroup .gcell:not([hidden]){display:flex}
+  .ggroup:not(.open) .gall{display:block;width:100%;min-height:44px;margin-top:8px;font:700 14px var(--body);color:var(--osd);background:none;border:1px dashed #8ff0cf55;border-radius:12px;cursor:pointer}
+  .finding .ggroup .gall{display:none}
+}
+@media (min-width:721px){.gjump{flex-wrap:wrap}}

@@ -10,6 +10,9 @@ Usage: python tools/merge_recs.py DATA_DIR
   writes DATA_DIR/recs.json (anime) and DATA_DIR/manga-recs.json
 """
 import gzip, json, math, re, sys
+import genre_list as gl
+
+BROAD = {gl.ORDER[n] for n in gl.BROAD}  # shared by half the catalog, so no sign that two titles are alike
 
 d = sys.argv[1]
 N = 8
@@ -38,7 +41,7 @@ def fill_new(rows, content):
     """Similarity picks for anime added after the original picks were made: closest genres and studio."""
     from sklearn.feature_extraction.text import TfidfVectorizer
     import numpy as np
-    doc = lambda r: " ".join([f"g{g}" for g in r[7]] * 2 + [f"s{s}" for s in r[16]])
+    doc = lambda r: " ".join([f"g{g}" for g in r[7] if g not in BROAD] * 2 + [f"s{s}" for s in r[16]])
     todo = [r for r in rows if str(r[0]) not in content and len(r[7]) >= 2]
     cand = [r for r in rows if r[8] and r[5] >= 700 and r[10] >= 20000]
     if not todo:
@@ -92,7 +95,7 @@ anime = json.load(open(f"{d}/catalog.json"))["a"]
 a_titles = {r[0]: [r[1], r[13] if len(r) > 13 else ""] for r in anime}
 a_content = json.load(open(f"{d}/cache/anime-recs-content.json"))
 fill_new(anime, a_content)
-json.dump(merge("anime", a_content, a_titles, {r[0]: bool(r[8]) for r in anime}, {r[0]: set(r[7]) for r in anime}), open(f"{d}/recs.json", "w"), separators=(",", ":"))
+json.dump(merge("anime", a_content, a_titles, {r[0]: bool(r[8]) for r in anime}, {r[0]: set(r[7]) - BROAD for r in anime}), open(f"{d}/recs.json", "w"), separators=(",", ":"))
 
 manga = json.load(open(f"{d}/manga.json"))["a"]
 m_titles = {r[0]: [r[1], r[11]] for r in manga}

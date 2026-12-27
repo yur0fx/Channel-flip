@@ -479,3 +479,14 @@ nav.sect a[aria-current="page"]{background:var(--phosphor);color:var(--room)}
 #chip-pool-pool-adult{--k:#b05cff}
 @media (min-width:1361px) and (max-width:1500px){.pools .chip{padding:0 8px;gap:7px}.dbtn{padding:0 13px}}
 @media (max-width:760px){.brandline p{order:2;flex:1 1 0}.acc-btn{order:3}}
+
+/* ---------- Adult 18+: what kind ---------- */
+.deck-top{min-width:0}
+.subs{pointer-events:auto;display:flex;gap:6px;max-width:100%;overflow-x:auto;scrollbar-width:none;padding:5px;border-radius:14px;background:#17151eeb;box-shadow:0 0 0 1px #ffffff1f}
+.sub{flex:none;font:700 14px var(--body);min-height:40px;padding:0 13px;border:none;border-radius:10px;background:none;color:#c9c7d2;cursor:pointer;white-space:nowrap}
+.sub small{font-weight:500;font-size:12.5px;color:var(--dim);margin-left:3px;font-variant-numeric:tabular-nums}
+.sub:hover{color:#fff}
+.sub[aria-pressed="true"]{background:#b05cff;color:#14061f}
+.sub[aria-pressed="true"] small{color:#14061f}
+.sub:focus-visible{outline:2px solid #fff;outline-offset:-2px}
+.rolling .subs{background:#17151e}

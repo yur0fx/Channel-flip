@@ -16,6 +16,8 @@ NOT_ADULT = {"Ecchi", "Kids", "CGDCT", "Harem"}
 DARK = {"Horror", "Psychological", "Adult Cast", "Organized Crime", "War", "Revenge", "Tragedy"}
 LIGHT = {"Comedy", "Slice of Life"}
 YOUNG = {"Shounen", "Shoujo", "School", "Boarding School", "Teen Cast", "Child Cast", "Childcare"}
+# titles added only for the 18+ channel are held to more: no young casts or school settings at all
+NOT_EXTRA = {"School", "Boarding School", "Teen Cast", "Child Cast", "Childcare", "Educational"}
 
 
 def adult_anime(rating, names, tags=[]):

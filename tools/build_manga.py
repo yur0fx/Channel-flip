@@ -49,7 +49,8 @@ with gzip.open(raw, "rt", encoding="utf-8") as f:
             continue
         if m.get("mature"):  # extra titles for the Adult 18+ channel only: they have to qualify for it
             tags = m.get("al_tags") or []
-            if not gl.adult_manga(gl.from_anilist(gnames + [d["name"] for d in m.get("demographics") or []], tags), tags, ty):
+            ex = gl.from_anilist(gnames + [d["name"] for d in m.get("demographics") or []], tags)
+            if gl.NOT_EXTRA & (set(ex) | set(tags)) or not gl.adult_manga(ex, tags, ty):
                 continue
         rows.append(m)
 print("kept", len(rows), file=sys.stderr)

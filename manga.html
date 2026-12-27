@@ -206,10 +206,11 @@ function alGenres(genres,tags,ty){
   const themes=[...mapped.filter(t=>!AL_BROAD.has(t)).slice(0,14),...mapped.filter(t=>AL_BROAD.has(t))];
   const all=new Set([...genres.flatMap(AL_MAP),...tags.filter(t=>AL_DEMOS.has(t)),...themes]);
   /* same rule as adult_manga in tools/genre_list.py */
-  const has=n=>all.has(n), graphic=["Gore","Body Horror","Torture","Cannibalism","Drugs"].some(t=>tags.includes(t));
-  if(!["Ecchi","Kids","CGDCT","Harem"].some(has)&&(ty==="Manhwa"||ty==="Manhua"
-    ?!["Shounen","Shoujo","School","Boarding School","Teen Cast","Child Cast","Childcare"].some(has)&&(graphic||(has("Adult Cast")&&has("Horror")))
-    :!(has("School")&&has("Romance"))&&["Seinen","Josei","Adult Cast"].some(has)&&graphic)) all.add("Adult 18+");
+  const own=tags.filter(t=>!AL_DEMOS.has(t)), has=n=>all.has(n), at=l=>Math.min(...l.map(t=>{const i=own.indexOf(t);return i<0?99:i;})), count=l=>l.filter(has).length;
+  const gore=at(["Gore","Torture","Cannibalism"]), other=at(["Body Horror","Drugs"]), base=gore<7?2:gore<99||other<8?1:0;
+  const grown=ty==="Manhwa"||ty==="Manhua"?!["Shounen","Shoujo","School","Boarding School","Teen Cast","Child Cast","Childcare"].some(has):["Seinen","Josei","Adult Cast"].some(has);
+  if(base&&grown&&!["Ecchi","Kids","CGDCT","Harem"].some(has)&&!(has("School")&&has("Romance"))
+    &&base+count(["Horror","Psychological","Adult Cast","Organized Crime","War","Revenge","Tragedy"])-count(["Comedy","Slice of Life"])>=3) all.add("Adult 18+");
   return AL_NAMES.filter(n=>all.has(n));
 }
 function alParts(m){

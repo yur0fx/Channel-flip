@@ -13,24 +13,38 @@ ADULT = "Adult 18+"
 NOT_ADULT = {"Ecchi", "Kids", "CGDCT", "Harem"}
 
 
+DARK = {"Horror", "Psychological", "Adult Cast", "Organized Crime", "War", "Revenge", "Tragedy"}
+LIGHT = {"Comedy", "Slice of Life"}
+YOUNG = {"Shounen", "Shoujo", "School", "Boarding School", "Teen Cast", "Child Cast", "Childcare"}
+
+
 def adult_anime(rating, names):
-    """rating is MyAnimeList's: r = 17+ (violence), r+ = 17+ with nudity."""
+    """rating is MyAnimeList's: r = 17+ (violence), r+ = 17+ with nudity. That alone also covers plenty of ordinary
+    action shows, so the title has to be gory, or a dark story about grown-ups, and not a comedy."""
     n = set(names)
-    if n & NOT_ADULT or {"School", "Romance"} <= n:
+    if rating not in ("r", "r+") or n & NOT_ADULT or {"School", "Romance"} <= n:
         return False
-    grown = {"Gore", "Adult Cast", "Organized Crime"}
-    return (rating == "r" and bool(n & grown)) or (rating == "r+" and bool(n & (grown | {"Horror", "Psychological"})))
+    if "Gore" in n:
+        return "Comedy" not in n or "Horror" in n
+    if "Comedy" in n:
+        return False
+    grown, dark = n & {"Adult Cast", "Organized Crime"}, n & {"Horror", "Psychological", "Suspense"}
+    return bool(grown and (dark or len(grown) == 2)) or (rating == "r+" and {"Horror", "Psychological"} <= n)
 
 
 def adult_manga(names, tags, kind="Manga"):
-    """AniList gives manga no age rating, so go by its community-rated tags. Korean and Chinese comics don't carry
-    Seinen/Josei labels, so for those it's enough that nothing marks them as being for or about younger people."""
-    n, graphic = set(names), bool(set(tags) & {"Gore", "Body Horror", "Torture", "Cannibalism", "Drugs"})
-    if kind in ("Manhwa", "Manhua"):
-        young = {"Shounen", "Shoujo", "School", "Boarding School", "Teen Cast", "Child Cast", "Childcare"}
-        return not n & (NOT_ADULT | young) and (graphic or {"Adult Cast", "Horror"} <= n)
-    return not (n & NOT_ADULT or {"School", "Romance"} <= n) and bool(n & {"Seinen", "Josei", "Adult Cast"}) \
-        and graphic
+    """AniList gives manga no age rating, so score its community-rated tags, which come strongest first. Graphic
+    violence must be there, and count for more when it defines the title; dark themes add up, light ones subtract."""
+    n, rank = set(names), {t: i for i, t in enumerate(tags)}
+    if n & NOT_ADULT or {"School", "Romance"} <= n:
+        return False
+    # Korean and Chinese comics don't carry Seinen/Josei labels, so for those just rule out young ones
+    if n & YOUNG if kind in ("Manhwa", "Manhua") else not n & {"Seinen", "Josei", "Adult Cast"}:
+        return False
+    gore = min(rank.get(t, 99) for t in ("Gore", "Torture", "Cannibalism"))
+    other = min(rank.get(t, 99) for t in ("Body Horror", "Drugs"))
+    base = 2 if gore < 7 else 1 if gore < 99 or other < 8 else 0
+    return base > 0 and base + len(n & DARK) - len(n & LIGHT) >= 3
 
 
 def _map(labels, table):

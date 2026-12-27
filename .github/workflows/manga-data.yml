@@ -28,6 +28,8 @@ jobs:
     timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main   # a run that waited in the queue must start from the newest data, not from the commit that started it
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -62,7 +64,7 @@ jobs:
           if [ "${{ github.event_name }}" = schedule ] && [ "$(date -u +%u)" != 7 ]; then git reset -q -- data/cache/*.gz && git checkout -q -- data/cache; git add data/cache/*.txt; fi
           if git diff --cached --quiet; then echo "No changes"; exit 0; fi
           git commit -m "Update anime, manga and recommendations"
-          git pull --rebase origin main   # page edits may have landed during the run
+          git pull --rebase -X theirs origin main   # page edits may have landed during the run; this run's data wins a clash
           git push
       - name: Rebuild GitHub Pages
         continue-on-error: true

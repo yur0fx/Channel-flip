@@ -12,7 +12,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='6' y='14' width='52' height='40' rx='10' fill='%23221e2c'/%3E%3Crect x='12' y='20' width='40' height='28' rx='6' fill='%2386e9cf'/%3E%3Cpath d='M24 6l8 8 8-8' stroke='%23ff5d4f' stroke-width='4' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=DotGothic16&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="assets/site.css?v=6">
+<link rel="stylesheet" href="assets/site.css?v=7">
 
 </head>
 <body>
@@ -164,9 +164,9 @@
 </details>
 
 <div class="boot" id="boot" role="status"><div class="boot-in"><b>Tuning in…</b><span id="bootMsg">Loading 29,000+ anime</span></div></div>
-<script src="assets/genres.js?v=6"></script>
-<script src="assets/guide.js?v=6"></script>
-<script src="assets/flip.js?v=6"></script>
+<script src="assets/genres.js?v=7"></script>
+<script src="assets/guide.js?v=7"></script>
+<script src="assets/flip.js?v=7"></script>
 <script>
 (async()=>{
 const SITE=true, POSTERS=true;
@@ -428,10 +428,9 @@ function renderLists(){
   mk($("seenList"),state.seen,"Shows you mark as seen are skipped when flipping.",id=>{toggle(state.seen,id);persist();renderLists();changed();if(state.current)render(state.current);});
   $("wlCount").textContent=state.saved.length||"";renderStats();$("nLoved").textContent=state.loved.length||"";$("nSeen").textContent=state.seen.length||"";
 }
-const reduceMotion=()=>matchMedia("(prefers-reduced-motion: reduce)").matches;
 function remember(){const c=state.current;if(c&&HIST[HIST.length-1]!==c.i)HIST.push(c.i);if(HIST.length>50)HIST.shift();$("backBtn").disabled=!HIST.length;}
-function goBack(){if(flipping||!HIST.length)return;const a=BY_ID.get(HIST.pop());$("backBtn").disabled=!HIST.length;if(a){state.current=a;render(a);}}
-function tuneTo(id){const a=BY_ID.get(id);if(!a)return;if(!state.current||state.current.i!==id)remember();state.current=a;render(a);window.scrollTo({top:0,behavior:reduceMotion()?"auto":"smooth"});}
+function goBack(){if(flipping||!HIST.length)return;const a=BY_ID.get(HIST.pop());$("backBtn").disabled=!HIST.length;if(a){reel.skip();state.current=a;render(a);reel.enter(-1);}}
+function tuneTo(id){const a=BY_ID.get(id);if(!a)return;if(!state.current||state.current.i!==id)remember();reel.skip();state.current=a;render(a);window.scrollTo(0,0);reel.enter(1);}
 
 /* search */
 const norm=s=>s.toLowerCase().normalize("NFKD").replace(/[^\w ]/g,"");
@@ -930,24 +929,23 @@ function pickFrom(p){
 }
 /* the next pick and the channels rolling past are chosen ahead of time, so their posters are already loaded */
 function queueNext(){
+  if(reel.busy) return;
   const p=pool(); queued=null; if(!p.length) return;
-  const by=[];for(let k=0;k<5;k++)by.push(p[Math.random()*p.length|0]);
-  queued={pool:p,target:pickFrom(p),by};
-  reel.preload([queued.target,...by]);
-  const big=bigPoster(queued.target);if(big)new Image().src=big;
+  const by=[];for(let k=0;k<4;k++)by.push(p[Math.random()*p.length|0]);
+  const t=pickFrom(p); queued={pool:p,target:t,by};
+  reel.prepare(by);
+  const big=bigPoster(t);if(big)new Image().src=big;
+  /* fetch its synopsis, links and artwork too, so nothing pops in after the page has landed */
+  if(SITE){loadSyn(t);loadWatch(t).then(()=>{const k=LOOK.get(t.i);if(k&&k.banner)new Image().src=k.banner;});}
 }
 function flip(){
-  if(flipping){reel.skip();return;}
+  if(reel.busy){reel.skip();return;}
   const p=pool();
   if(!p.length){render(null);return;}
   if(!queued||queued.pool!==p||queued.target===state.current) queueNext();
-  const {target,by}=queued; flipping=true;
+  const {target,by}=queued;
   state.recent.push(target.i);if(state.recent.length>Math.min(30,Math.floor(p.length/2)))state.recent.shift();
-  reel.run([...(state.current?[state.current]:[]),...by,target],()=>{
-    remember();state.current=target;flipping=false;render(target);
-    if(navigator.vibrate) try{navigator.vibrate(12);}catch(e){}
-    setTimeout(queueNext,600);
-  });
+  reel.run(by,()=>{remember();state.current=target;render(target);}).then(()=>setTimeout(queueNext,250));
 }
 
 renderChips();

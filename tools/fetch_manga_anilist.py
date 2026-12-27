@@ -10,7 +10,7 @@ Writes gzipped JSON lines in the field layout build_manga.py reads.
 AniList allows roughly 30-90 requests a minute, at 50 manga per request.
 
 Usage: python tools/fetch_manga_anilist.py OUT.jsonl.gz [--cache CACHE.jsonl.gz] [--top N] [--newest N]
-       [--budget-minutes M] [--url URL] [--delay SECONDS]
+       [--budget-minutes M] [--mature] [--url URL] [--delay SECONDS]
 
 With --cache, results are merged into the previous run's titles, so the catalog grows run by run toward --top
 (new releases first, then the next most popular titles not yet in the catalog); once it's full, runs refresh it.
@@ -45,7 +45,7 @@ DEMOS = {"Shounen", "Seinen", "Shoujo", "Josei", "Kids"}
 ERRORS = []  # first few error responses, written to the run summary
 
 
-def post(url, page, tries=6, sort="ID", below=None):
+def post(url, page, tries=6, sort="ID", below=None, tag=None):
     delay = 5.0
     # only mention the popularity filter when it's used: some GraphQL servers reject an explicit null
     q = QUERY.replace("BELOW_VAR", ", $below: Int" if below is not None else "").replace(
@@ -53,6 +53,10 @@ def post(url, page, tries=6, sort="ID", below=None):
     v = {"page": page, "sort": [sort]}
     if below is not None:
         v["below"] = below
+    if tag:
+        q = q.replace("$sort: [MediaSort]", "$sort: [MediaSort], $tag: String").replace(
+            "isAdult: false", "isAdult: false, tag: $tag, minimumTagRank: 55")
+        v["tag"] = tag
     body = json.dumps({"query": q, "variables": v}).encode()
     for attempt in range(tries):
         try:
@@ -112,18 +116,26 @@ def to_row(m):
 ROWS = {}  # mal_id (or -AniList id) -> row; the cache plus everything fetched this run
 PAGES_OK, PAGES_BAD = [], []
 NEW = set()
+# The Adult 18+ channel has its own extra titles: manga with these tags that are too little known for the main list.
+# build_manga.py keeps the ones that pass the 18+ rule and flags them, so the pages show them only there.
+MATURE_TAGS = ["Gore", "Torture", "Cannibalism", "Body Horror", "Drugs"]
+NEVER = {"Loli", "Lolicon", "Shota", "Shotacon", "Incest", "Rape"}
 
 
-def write(p, core, update_only=False):
+def write(p, core, update_only=False, mature=False):
     """Store one page of results; returns how many titles were new to the catalog.
     `core` marks titles from the popularity list (the newest-additions pass doesn't count toward it)."""
     added = 0
     for m in p.get("media") or []:
         if m.get("isAdult"):
             continue
+        if mature and (NEVER & {t["name"] for t in m.get("tags") or []} or (m.get("popularity") or 0) < 50):
+            continue
         row = to_row(m)
         if row:
             old = ROWS.get(row["mal_id"])
+            if mature and (old is None or old.get("mature")):
+                row["mature"] = True
             if old is None and update_only:
                 continue
             if old is None:
@@ -134,7 +146,7 @@ def write(p, core, update_only=False):
     return added
 
 
-def fetch(url, sort, max_pages, delay, label, deadline, below=None, want=None, update_only=False):
+def fetch(url, sort, max_pages, delay, label, deadline, below=None, want=None, update_only=False, tag=None):
     """Page through one sorted list. Stops at max_pages, the deadline, the end of the list, or once
     `want` new titles were added. Returns (titles added, lowest popularity seen)."""
     page, streak, added, lowest, failed = 1, 0, 0, None, []
@@ -143,7 +155,7 @@ def fetch(url, sort, max_pages, delay, label, deadline, below=None, want=None, u
             print(f"{label}: time budget reached at page {page}", flush=True)
             break
         t0 = time.time()
-        d = post(url, page, sort=sort, below=below)
+        d = post(url, page, sort=sort, below=below, tag=tag)
         p = (d or {}).get("data", {}).get("Page") if d else None
         if not p:
             streak += 1; failed.append(page); PAGES_BAD.append(page)
@@ -153,7 +165,7 @@ def fetch(url, sort, max_pages, delay, label, deadline, below=None, want=None, u
                 break
         else:
             streak = 0; PAGES_OK.append(page)
-            added += write(p, core=sort != "ID_DESC", update_only=update_only)
+            added += write(p, core=sort != "ID_DESC" and not tag, update_only=update_only, mature=bool(tag))
             pops = [m.get("popularity") or 0 for m in p.get("media") or []]
             if pops: lowest = min(pops) if lowest is None else min(lowest, min(pops))
             if page % 20 == 0:
@@ -188,6 +200,12 @@ def main():
         a, _, _ = fetch(url, "ID_DESC", (newest + 49) // 50, delay, "newest", end)
         print(f"newest: {a} new titles", flush=True)
 
+    # the Adult 18+ channel's extra titles
+    if "--mature" in sys.argv:
+        for t in MATURE_TAGS:
+            a, _, _ = fetch(url, "POPULARITY_DESC", 60, delay, f"mature {t}", end, tag=t)
+            print(f"mature {t}: {a} new titles", flush=True)
+
     # 2. grow toward the target: continue down the popularity list below the least popular title we have.
     #    AniList stops a sorted list after 100 pages, so each slice restarts just below the lowest popularity seen.
     core = lambda: [r for r in ROWS.values() if r.get("core")]
@@ -211,6 +229,7 @@ def main():
     if summary:
         with open(summary, "w") as f:
             f.write(f"finished {time.strftime('%Y-%m-%d %H:%M UTC', time.gmtime())}\n")
+            f.write(f"extra 18+ candidates {sum(1 for r in ROWS.values() if r.get('mature'))}\n")
             f.write(f"catalog {len(ROWS)} titles ({sum(1 for r in ROWS.values() if r.get('core'))} in the popular core), "
                     f"{len(NEW)} fetched this run, {len(PAGES_OK)} pages ok, {len(PAGES_BAD)} pages failed\n")
             f.write("".join(f"error: {e}\n" for e in ERRORS))

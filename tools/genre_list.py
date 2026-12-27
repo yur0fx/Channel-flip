@@ -18,10 +18,13 @@ LIGHT = {"Comedy", "Slice of Life"}
 YOUNG = {"Shounen", "Shoujo", "School", "Boarding School", "Teen Cast", "Child Cast", "Childcare"}
 
 
-def adult_anime(rating, names):
+def adult_anime(rating, names, tags=[]):
     """rating is MyAnimeList's: r = 17+ (violence), r+ = 17+ with nudity. That alone also covers plenty of ordinary
     action shows, so the title has to be gory, or a dark story about grown-ups, and not a comedy."""
     n = set(names)
+    # MyAnimeList misses some gory shows: trust AniList's tag when it's among the strongest and the show isn't for teens
+    if set(tags[:6]) & {"Gore", "Torture", "Cannibalism"} and not n & (YOUNG | LIGHT):
+        n.add("Gore")
     if rating not in ("r", "r+") or n & NOT_ADULT or {"School", "Romance"} <= n:
         return False
     if "Gore" in n:

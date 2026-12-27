@@ -53,7 +53,7 @@ def fill_new(rows, content):
         content[str(r[0])] = [[cand[j][0], int(row[j] * 54)] for j in np.argsort(-row)[:20] if row[j] > 0.25]
 
 
-def merge(kind, content, titles, starter=None, genres=None):
+def merge(kind, content, titles, starter=None, genres=None, hidden=frozenset()):
     try:
         with gzip.open(f"{d}/cache/anilist-recs.json.gz", "rt", encoding="utf-8") as f:
             human = {int(k): v for k, v in (json.load(f).get(kind) or {}).items()}
@@ -67,6 +67,8 @@ def merge(kind, content, titles, starter=None, genres=None):
         def add(rid, score):
             """Add a pick unless it's from the source's series; one entry per series among the picks,
             preferring its first season (so "Attack on Titan", not "Attack on Titan Season 3 Part 2")."""
+            if rid in hidden and sid not in hidden:
+                return  # titles only the Adult 18+ channel has are never suggested elsewhere
             if rid not in titles or rid in seen or same(sid, rid):
                 return
             for k, (pid, ps) in enumerate(picks):
@@ -100,4 +102,4 @@ json.dump(merge("anime", a_content, a_titles, {r[0]: bool(r[8]) for r in anime},
 manga = json.load(open(f"{d}/manga.json"))["a"]
 m_titles = {r[0]: [r[1], r[11]] for r in manga}
 m_content = json.load(open(f"{d}/manga-recs.json"))
-json.dump(merge("manga", m_content, m_titles), open(f"{d}/manga-recs.json", "w"), separators=(",", ":"))
+json.dump(merge("manga", m_content, m_titles, hidden={r[0] for r in manga if len(r) > 14}), open(f"{d}/manga-recs.json", "w"), separators=(",", ":"))

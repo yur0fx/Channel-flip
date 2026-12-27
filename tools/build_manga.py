@@ -47,6 +47,10 @@ with gzip.open(raw, "rt", encoding="utf-8") as f:
         gnames = [g["name"] for g in (m.get("genres") or []) + (m.get("explicit_genres") or [])]
         if BLOCK_GENRES & set(gnames):
             continue
+        if m.get("mature"):  # extra titles for the Adult 18+ channel only: they have to qualify for it
+            tags = m.get("al_tags") or []
+            if not gl.adult_manga(gl.from_anilist(gnames + [d["name"] for d in m.get("demographics") or []], tags), tags, ty):
+                continue
         rows.append(m)
 print("kept", len(rows), file=sys.stderr)
 
@@ -111,7 +115,7 @@ for k, m in enumerate(rows):
         pub.get("year") or 0, int(round((m.get("score") or 0) * 100)), [A(a) for a in authors],
         manga_genres(gs, m.get("al_tags") or [], m["type"]), STATUS.get(m.get("status"), 0), m.get("members") or 0,
         en if en and en != m.get("title") else "", img_path, tg,
-    ])
+    ] + ([1] if m.get("mature") else []))
 
 json.dump({"kind": "manga", "src": SRC, "v": GV, "ty": TYPES, "st": AU, "tg": TG, "a": out},
           open(f"{outdir}/manga.json", "w"), ensure_ascii=False, separators=(",", ":"))
@@ -138,7 +142,7 @@ F = normalize(hstack([normalize(fv.fit_transform(feat_docs)) * 0.75, KW * 0.55])
 score = np.array([(m.get("score") or 0) for m in rows])
 members = np.array([(m.get("members") or 0) for m in rows])
 types = [m["type"] for m in rows]
-cand = np.array([k for k in range(len(rows)) if types[k] != "One-shot" and (score[k] >= 7.0 or members[k] >= 20000)])
+cand = np.array([k for k in range(len(rows)) if not rows[k].get("mature") and types[k] != "One-shot" and (score[k] >= 7.0 or members[k] >= 20000)])
 print("candidates", len(cand), file=sys.stderr)
 Fc = F[cand]
 cbase = [base(rows[k]["title"] or "") for k in cand]

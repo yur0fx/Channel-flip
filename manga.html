@@ -263,7 +263,7 @@ try{
 const V = RAW.v, TY = RAW.ty, ST = RAW.st;
 const TG = RAW.tg;
 const posterUrl=a=>POSTERS&&a.img?a.img.startsWith("al:")?"https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/"+a.img.slice(3):"https://cdn.myanimelist.net/images/manga/"+a.img+(a.img.startsWith("al:")?"":".jpg"):"";
-const DATA = RAW.a.map(r => ({i:r[0], t:r[11]||r[1], jp:r[11]?r[1]:"", ty:TY[r[2]], ep:r[3], vol:r[4], y:r[5], s:r[6]/100, st:ST[r[7][0]]||"", studios:r[7].map(x=>ST[x]), g:r[8].map(x=>V[x]), starter:true, status:[0,1,2,1,0][r[9]]??0, hiatus:r[9]===3, m:r[10]||0, l:"", mal:RAW.src!=="anilist"&&r[6]>0, dur:300, tg:r[13]||[], img:r[12]||""}));
+const DATA = RAW.a.map(r => ({x:r[14]===1, i:r[0], t:r[11]||r[1], jp:r[11]?r[1]:"", ty:TY[r[2]], ep:r[3], vol:r[4], y:r[5], s:r[6]/100, st:ST[r[7][0]]||"", studios:r[7].map(x=>ST[x]), g:r[8].map(x=>V[x]), starter:true, status:[0,1,2,1,0][r[9]]??0, hiatus:r[9]===3, m:r[10]||0, l:"", mal:RAW.src!=="anilist"&&r[6]>0, dur:300, tg:r[13]||[], img:r[12]||""}));
 const __UNUSED_ANIME_DECODER = RAW.a.slice(0,0).map(r => ({i:r[0], t:r[13]||r[1], jp:r[13]?r[1]:"", ty:TY[r[2]], ep:r[3], y:r[4], s:r[5]/100, st:ST[r[6]]||"", g:r[7].map(x=>V[x]), starter:!!r[8], status:r[9], m:r[10]||0, l:r[11]||"", mal:!!r[12], dur:r[15]||0, studios:(r[16]||[]).map(x=>ST[x]), tg:r[17]||[], img:r[18]||""}));
 const TG_DF = new Float32Array(TG.length); DATA.forEach(a=>a.tg.forEach(k=>TG_DF[k]++));
 const TG_W = Array.from(TG_DF, d=>Math.log((DATA.length+1)/(d+1)));
@@ -293,6 +293,8 @@ const S="cfm.";
 const RENAMED={"Mahou Shoujo":"Magical Girl","Zombie":"Zombies"};
 const known=l=>new Set(l.map(g=>RENAMED[g]||g).filter(g=>V.includes(g)));
 /* a saved or synced choice never skips the 18+ check */
+/* titles only the Adult 18+ channel has stay out of search, moods and links until the check is passed */
+const canSee=a=>!a.x||CF_adult.ok();
 function gateAdult(){if(CF_adult.ok())return;if(state.pool==="adult")state.pool="all";state.genres.delete(CF_adult.NAME);}
 const HIST=[];
 let account=null;
@@ -342,7 +344,9 @@ function base(){
   if(state.pool==="together"){fy=together();src=fy.list.map(x=>BY_ID.get(x.id));}
   if(state.pool==="mood"){src=state.mood.map(id=>BY_ID.get(id)).filter(Boolean);}
   const tmax=state.time?+state.time:0, studs=state.studios;
+  const adultOn=state.pool==="adult"||state.genres.has(CF_adult.NAME);
   baseCache=src.filter(a=>{
+    if(a.x&&!adultOn) return false;
     if(state.pool==="adult"&&!a.g.includes(CF_adult.NAME)) return false;
     if(state.pool==="pop"&&a.m<30000) return false;
     if(state.pool==="gems"&&a.m>=8000) return false;
@@ -528,7 +532,7 @@ function renderLists(){
 }
 function remember(){const c=state.current;if(c&&HIST[HIST.length-1]!==c.i)HIST.push(c.i);if(HIST.length>50)HIST.shift();$("backBtn").disabled=!HIST.length;}
 function goBack(){if(flipping||!HIST.length)return;const a=BY_ID.get(HIST.pop());$("backBtn").disabled=!HIST.length;if(a){reel.skip();state.current=a;render(a);reel.enter(-1);}}
-function tuneTo(id){const a=BY_ID.get(id);if(!a)return;if(!state.current||state.current.i!==id)remember();reel.skip();state.current=a;render(a);window.scrollTo(0,0);reel.enter(1);}
+function tuneTo(id){const a=BY_ID.get(id);if(!a)return;if(!canSee(a)){CF_adult.ask(()=>tuneTo(id));return;}if(!state.current||state.current.i!==id)remember();reel.skip();state.current=a;render(a);window.scrollTo(0,0);reel.enter(1);}
 
 /* search */
 const norm=s=>s.toLowerCase().normalize("NFKD").replace(/[^\w ]/g,"");
@@ -550,7 +554,7 @@ document.addEventListener("pointerdown",e=>{if(!$("finder").contains(e.target)){
 function findTitles(q,limit){
   q=norm(q.trim()); if(q.length<2) return null;
   const hits=[];
-  for(let k=0;k<DATA.length&&hits.length<300;k++){if(IDX[k].includes(q))hits.push(DATA[k]);}
+  for(let k=0;k<DATA.length&&hits.length<300;k++){if(IDX[k].includes(q)&&canSee(DATA[k]))hits.push(DATA[k]);}
   hits.sort((x,y)=>(y.m-x.m)||((y.s||0)-(x.s||0)));
   return hits.slice(0,limit);
 }
@@ -607,6 +611,7 @@ function rankMood(spec){
   const seen=new Set(state.seen), wantSet=new Set(want), kidsOk=gWant.includes("Kids");
   const out=[];
   for(const a of DATA){
+    if(!canSee(a)) continue;
     if(a.status===2||a.i===spec.excludeId) continue;
     const nm=named.get(a.i)||0;
     if(!nm&&!a.starter) continue;
@@ -1103,11 +1108,11 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("filtersBox").ope
   if(e.code==="Space"&&!$("guide").open&&!e.target.closest("input,button,a,select,textarea,summary")){e.preventDefault();flip();}
   if(e.metaKey||e.ctrlKey||e.altKey||$("guide").open||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;
   if(e.key==="ArrowLeft"){e.preventDefault();goBack();}else if(e.key==="g"||e.key==="G"){e.preventDefault();guide.open("genres");}});
-$("totalCount").textContent=DATA.length.toLocaleString("en")+(LIVE_ONLY?" popular":"");
+$("totalCount").textContent=DATA.filter(a=>!a.x).length.toLocaleString("en")+(LIVE_ONLY?" popular":"");
 
 updateCount();renderLists();renderForYou();renderSum();renderTogether();renderStats();renderPicked();
 document.querySelectorAll(".tabs [role=tab]").forEach(t=>t.onclick=()=>{document.querySelectorAll(".tabs [role=tab]").forEach(x=>{const on=x===t;x.setAttribute("aria-selected",on);$(x.getAttribute("aria-controls")).hidden=!on;});});
-const first=pool(),hid=hashId();state.current=hid?BY_ID.get(hid):(first.length?pickFrom(first):null);if(state.current)state.recent.push(state.current.i);render(state.current);setTimeout(queueNext,400);
+const first=pool(),asked=hashId(),hid=asked&&canSee(BY_ID.get(asked))?asked:0;if(asked&&!hid)setTimeout(()=>tuneTo(asked),600);state.current=hid?BY_ID.get(hid):(first.length?pickFrom(first):null);if(state.current)state.recent.push(state.current.i);render(state.current);setTimeout(queueNext,400);
 document.getElementById("boot").remove();
 
 /* lists or filters changed outside this page (another tab, or the account): take them over and redraw */

@@ -1,3 +1,3 @@
-finished 2026-12-27 11:21 UTC
-extra 18+ candidates 375
-catalog 12772 titles (10044 in the popular core), 6048 fetched this run, 141 pages ok, 0 pages failed
+finished 2026-12-28 13:29 UTC
+extra 18+ candidates 377
+catalog 12802 titles (10044 in the popular core), 6050 fetched this run, 141 pages ok, 0 pages failed
